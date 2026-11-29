@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -24,8 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -288,19 +287,26 @@ private fun QueryLogPane(client: AghClient) {
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(entries) { entry ->
-                QueryLogRow(entry)
+            if (entries.isNotEmpty()) {
+                item {
+                    GlassSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            entries.forEachIndexed { index, entry ->
+                                QueryLogRow(entry, divider = index != entries.lastIndex)
+                            }
+                        }
+                    }
+                }
             }
             if (more) {
                 item {
-                    OutlinedButton(
-                        onClick = { scope.launch { load(false, status, search) } },
+                    GhostButton(
+                        text = if (loading) "加载中…" else "加载更多",
+                        compact = true,
                         enabled = !loading,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (loading) "加载中…" else "加载更多")
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { scope.launch { load(false, status, search) } }
+                    )
                 }
             }
             if (!loading && loadedOnce && entries.isEmpty()) {
@@ -318,9 +324,9 @@ private fun QueryLogPane(client: AghClient) {
 
 /** 单行日志：左侧时间、中间域名与元信息、右侧拦截/放行标签。 */
 @Composable
-private fun QueryLogRow(entry: QueryLogEntry) {
+private fun QueryLogRow(entry: QueryLogEntry, divider: Boolean = true) {
     val palette = LocalAghPalette.current
-    GlassSurface(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -377,6 +383,13 @@ private fun QueryLogRow(entry: QueryLogEntry) {
             Pill(
                 text = if (entry.blocked) "拦截" else "放行",
                 tone = if (entry.blocked) PillTone.Bad else PillTone.Ok
+            )
+        }
+        if (divider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 16.dp),
+                thickness = 1.dp,
+                color = palette.stroke
             )
         }
     }

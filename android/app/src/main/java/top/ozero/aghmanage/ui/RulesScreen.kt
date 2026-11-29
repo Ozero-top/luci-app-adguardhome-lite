@@ -242,6 +242,9 @@ fun RulesScreen(client: AghClient) {
                                 label = item.name.ifEmpty { item.url },
                                 hint = "${sourceLabel(item.url)} · ${formatNumber(item.rulesCount)} 条",
                                 divider = index != current.filters.lastIndex,
+                                leading = {
+                                    RowIcon(item.name.take(1).uppercase().ifEmpty { "订" })
+                                },
                                 trailing = {
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),

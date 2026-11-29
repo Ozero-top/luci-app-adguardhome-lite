@@ -305,30 +305,10 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
                 remaining = remaining,
                 rules = state.rules.toLong(),
                 blocked = state.blocked,
-                onToggle = { on -> if (on) enableClient() else stopClient() }
+                onToggle = { on -> if (on) enableClient() else stopClient() },
+                onPause = { togglePause() },
+                onStop = { stopClient() }
             )
-        }
-
-        if (state.running) {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    GhostButton(
-                        text = if (paused) "继续过滤" else "暂停 30 秒",
-                        compact = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = { togglePause() }
-                    )
-                    GhostButton(
-                        text = "停止",
-                        compact = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = { stopClient() }
-                    )
-                }
-            }
         }
 
         item {
@@ -662,7 +642,7 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
     }
 }
 
-/** 手机端过滤 Hero 卡：开关 + 规则条数 + 拦截计数。 */
+/** 手机端过滤 Hero 卡：开关 + 拦截计数 + 暂停/停止，对应预览稿的 Status Hero。 */
 @Composable
 private fun ClientHero(
     running: Boolean,
@@ -670,7 +650,9 @@ private fun ClientHero(
     remaining: Long,
     rules: Long,
     blocked: Long,
-    onToggle: (Boolean) -> Unit
+    onToggle: (Boolean) -> Unit,
+    onPause: () -> Unit,
+    onStop: () -> Unit
 ) {
     val palette = LocalAghPalette.current
     GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(AghDimens.heroRadius)) {
@@ -686,8 +668,8 @@ private fun ClientHero(
                     Text(
                         text = when {
                             paused -> "暂停中"
-                            running -> "已开启"
-                            else -> "已关闭"
+                            running -> "过滤已开启"
+                            else -> "过滤已关闭"
                         },
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
@@ -711,8 +693,28 @@ private fun ClientHero(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(top = 14.dp)
             ) {
-                HeroMetric("规则条数", formatNumber(rules), Modifier.weight(1f))
                 HeroMetric("已拦截", formatNumber(blocked), Modifier.weight(1f))
+                HeroMetric("规则条数", formatNumber(rules), Modifier.weight(1f))
+            }
+            if (running) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    GhostButton(
+                        text = if (paused) "继续过滤" else "暂停 30 秒",
+                        compact = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = onPause
+                    )
+                    GhostButton(
+                        text = "停止过滤",
+                        compact = true,
+                        danger = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = onStop
+                    )
+                }
             }
         }
     }

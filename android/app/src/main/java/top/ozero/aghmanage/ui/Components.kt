@@ -154,6 +154,7 @@ fun GroupRow(
     hint: String? = null,
     divider: Boolean = true,
     onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val palette = LocalAghPalette.current
@@ -167,6 +168,7 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            leading?.invoke()
             Column(Modifier.weight(1f)) {
                 Text(
                     text = label,
@@ -202,8 +204,28 @@ fun GroupRow(
     }
 }
 
-enum class PillTone { Ok, Warn, Bad, Neutral }
+/** 列表行左侧的薄荷色图标块，对应预览稿 .row__icon（30×30、圆角 9）。 */
+@Composable
+fun RowIcon(text: String) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(9.dp)
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(shape)
+            .background(palette.mintSoft, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.mint
+        )
+    }
+}
 
+enum class PillTone { Ok, Warn, Bad, Neutral }
 /** 状态胶囊，按语义分色并带描边。 */
 @Composable
 fun Pill(text: String, tone: PillTone = PillTone.Neutral) {
@@ -570,23 +592,25 @@ fun PrimaryButton(
     }
 }
 
-/** 次按钮：玻璃底 + 强描边，对应预览稿的 btn--ghost。 */
+/** 次按钮：玻璃底 + 强描边，对应预览稿的 btn--ghost。danger 用红色描边字。 */
 @Composable
 fun GhostButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    compact: Boolean = false
+    compact: Boolean = false,
+    danger: Boolean = false
 ) {
     val palette = LocalAghPalette.current
     val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
+    val borderColor = if (danger) palette.red.copy(alpha = 0.5f) else palette.strokeStrong
     Box(
         modifier = modifier
             .heightIn(min = if (compact) 40.dp else 50.dp)
             .clip(shape)
             .background(palette.glassStrong, shape)
-            .border(1.dp, palette.strokeStrong, shape)
+            .border(1.dp, borderColor, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp),
         contentAlignment = Alignment.Center
@@ -595,7 +619,8 @@ fun GhostButton(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = palette.textPrimary.copy(alpha = if (enabled) 1f else 0.45f)
+            color = (if (danger) palette.red else palette.textPrimary)
+                .copy(alpha = if (enabled) 1f else 0.45f)
         )
     }
 }
