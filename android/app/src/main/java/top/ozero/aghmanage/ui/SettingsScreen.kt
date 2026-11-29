@@ -260,20 +260,39 @@ fun SettingsScreen(client: AghClient) {
 
             item {
                 GroupCard("上游 DNS") {
-                    ChoiceRow("加密上游", cryptoLabel(f.dnsCrypto)) {
-                        choices = ChoiceSpec(
-                            "加密上游",
-                            listOf(
-                                "off" to "关闭",
-                                "alidns" to "阿里 DoH",
-                                "dnspod" to "DNSPod DoH",
-                                "cloudflare" to "Cloudflare DoH",
-                                "custom" to "自定义"
-                            ),
-                            f.dnsCrypto
-                        ) { v -> form = f.copy(dnsCrypto = v) }
+                    // 后端仅在 Clash 前置模式下应用加密上游，其它模式静默忽略，故此处按模式禁用以免误以为生效。
+                    val cryptoUsable = f.dnsMode == "clashfirst"
+                    if (cryptoUsable || f.dnsCrypto != "off") {
+                        ChoiceRow("加密上游", cryptoLabel(f.dnsCrypto)) {
+                            choices = ChoiceSpec(
+                                "加密上游",
+                                listOf(
+                                    "off" to "关闭",
+                                    "alidns" to "阿里 DoH",
+                                    "dnspod" to "DNSPod DoH",
+                                    "cloudflare" to "Cloudflare DoH",
+                                    "custom" to "自定义"
+                                ),
+                                f.dnsCrypto
+                            ) { v -> form = f.copy(dnsCrypto = v) }
+                        }
+                    } else {
+                        GroupRow(
+                            label = "加密上游",
+                            value = "仅 Clash 前置可用",
+                            valueColor = LocalAghPalette.current.textTertiary,
+                            divider = false
+                        )
                     }
-                    if (f.dnsCrypto == "custom") {
+                    if (!cryptoUsable) {
+                        Text(
+                            text = "当前「${dnsModeLabel(f.dnsMode)}」模式下 AGH 上游是本机 DNS，加密设置会被忽略；切到「Clash 前置」后才能启用。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalAghPalette.current.amber,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    if (cryptoUsable && f.dnsCrypto == "custom") {
                         FieldRow(
                             label = "自定义加密上游",
                             value = f.dnsCryptoCustom,
@@ -311,6 +330,14 @@ fun SettingsScreen(client: AghClient) {
                             onValueChange = { v -> form = f.copy(upstreamCustom = v) },
                             mono = true
                         )
+                        if (!cryptoUsable) {
+                            Text(
+                                text = "自定义上游在「${dnsModeLabel(f.dnsMode)}」模式下会替代本机 DNS，可能让代理分流失效，请确认后再保存。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalAghPalette.current.amber,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                 }
             }
