@@ -12,7 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -100,7 +100,7 @@ fun RulesScreen(client: AghClient) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -157,7 +157,7 @@ fun RulesScreen(client: AghClient) {
                     Text(
                         text = "「成人内容」与「家长控制」互斥，开启一个会自动关闭另一个。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LocalAghPalette.current.textSecondary
                     )
                     FeatureRow("安全浏览", current.safeBrowsing, !busy) { on ->
                         perform("已更新") {
@@ -172,7 +172,7 @@ fun RulesScreen(client: AghClient) {
                     Text(
                         text = "按路由器内存选择内置规则组合，切换会自动添加 / 移除对应列表。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LocalAghPalette.current.textSecondary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("512" to "512 MB", "1024" to "1 GB", "2048" to "2 GB").forEach { (tier, label) ->
@@ -226,11 +226,7 @@ fun RulesScreen(client: AghClient) {
 
             if (current.filters.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "订阅列表",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    GroupLabel("订阅列表")
                 }
                 items(current.filters, key = { "${it.whitelist}-${it.url}" }) { item ->
                     FilterCard(
@@ -284,7 +280,7 @@ fun RulesScreen(client: AghClient) {
                     Text(
                         text = "每行一条，支持 AdGuard Home 过滤语法。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LocalAghPalette.current.textSecondary
                     )
                     OutlinedTextField(
                         value = rulesText,
@@ -450,7 +446,11 @@ private fun enableAdultFilter(client: AghClient, existing: FilterItem?) {
 @Composable
 private fun FeatureRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalAghPalette.current.textPrimary
+        )
         Spacer(Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
@@ -463,25 +463,26 @@ private fun FilterCard(
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    GlassSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = item.name.ifEmpty { item.url },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
+                    color = LocalAghPalette.current.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 if (item.whitelist) {
-                    StatusPill("白名单", ok = true)
+                    Pill("白名单", PillTone.Ok)
                 }
             }
             Text(
                 text = item.url,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalAghPalette.current.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -489,7 +490,7 @@ private fun FilterCard(
                 Text(
                     text = "${formatNumber(item.rulesCount)} 条规则",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = LocalAghPalette.current.textSecondary
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onRemove, enabled = enabled) {

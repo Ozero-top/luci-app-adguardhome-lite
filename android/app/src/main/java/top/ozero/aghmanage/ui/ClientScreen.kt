@@ -261,7 +261,7 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onBack != null) {

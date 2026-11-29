@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -157,7 +156,7 @@ fun MoreScreen(client: AghClient) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -427,9 +426,9 @@ private fun ProgressCard(title: String, info: ProgressInfo) {
     Text(
         text = title + if (info.running) " · 进行中" else " · 已结束",
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = LocalAghPalette.current.textSecondary
     )
-    Card(Modifier.fillMaxWidth().height(200.dp)) {
+    GlassSurface(Modifier.fillMaxWidth().height(200.dp)) {
         SelectionContainer {
             Column(
                 modifier = Modifier
@@ -441,7 +440,8 @@ private fun ProgressCard(title: String, info: ProgressInfo) {
                     text = info.log.ifEmpty { "暂无日志" },
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
-                    lineHeight = 14.sp
+                    lineHeight = 14.sp,
+                    color = LocalAghPalette.current.textSecondary
                 )
             }
         }

@@ -1,6 +1,8 @@
 package top.ozero.aghmanage.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,13 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,15 +43,29 @@ import top.ozero.aghmanage.data.QueryLogEntry
 fun LogsScreen(client: AghClient) {
     var tab by remember { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize()) {
-        TabRow(
-            selectedTabIndex = tab,
-            containerColor = MaterialTheme.colorScheme.background
-        ) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("系统日志") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("查询日志") })
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(LocalAghPalette.current.background)
+            .padding(horizontal = AghDimens.gutter)
+            .padding(top = AghDimens.gutter, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ScreenTitle(
+            title = "日志",
+            subtitle = if (tab == 0) "路由器运行日志" else "DNS 查询记录"
+        )
+        SegmentedControl(
+            options = listOf("0" to "系统日志", "1" to "查询日志"),
+            selected = tab.toString(),
+            onSelect = { tab = it.toInt() },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (tab == 0) {
+            Box(Modifier.fillMaxWidth().weight(1f)) { SystemLogPane(client) }
+        } else {
+            Box(Modifier.fillMaxWidth().weight(1f)) { QueryLogPane(client) }
         }
-        if (tab == 0) SystemLogPane(client) else QueryLogPane(client)
     }
 }
 
@@ -77,7 +90,7 @@ private fun SystemLogPane(client: AghClient) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,7 +107,7 @@ private fun SystemLogPane(client: AghClient) {
 
         NoticeText(error, error = true)
 
-        Card(Modifier.fillMaxWidth().weight(1f)) {
+        GlassSurface(Modifier.fillMaxWidth().weight(1f)) {
             SelectionContainer {
                 Column(
                     modifier = Modifier
@@ -110,7 +123,8 @@ private fun SystemLogPane(client: AghClient) {
                         },
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
-                        lineHeight = 16.sp
+                        lineHeight = 16.sp,
+                        color = LocalAghPalette.current.textSecondary
                     )
                 }
             }
@@ -157,7 +171,7 @@ private fun QueryLogPane(client: AghClient) {
     LaunchedEffect(Unit) { load(true, "", "") }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,7 +225,7 @@ private fun QueryLogPane(client: AghClient) {
                     Text(
                         text = "没有匹配的查询记录",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LocalAghPalette.current.textSecondary
                     )
                 }
             }
@@ -221,18 +235,23 @@ private fun QueryLogPane(client: AghClient) {
 
 @Composable
 private fun QueryLogCard(entry: QueryLogEntry) {
-    Card(Modifier.fillMaxWidth()) {
+    val palette = LocalAghPalette.current
+    GlassSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
                     text = entry.domain.ifEmpty { "(未知域名)" },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                StatusPill(if (entry.blocked) "拦截" else "放行", ok = !entry.blocked)
+                Pill(
+                    if (entry.blocked) "拦截" else "放行",
+                    if (entry.blocked) PillTone.Bad else PillTone.Ok
+                )
             }
             val meta = buildList {
                 add(formatQueryTime(entry.time))
@@ -243,13 +262,13 @@ private fun QueryLogCard(entry: QueryLogEntry) {
             Text(
                 text = meta,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.textSecondary
             )
             if (entry.rule.isNotEmpty() || entry.filterName.isNotEmpty()) {
                 Text(
                     text = listOf(entry.rule, entry.filterName).filter { it.isNotEmpty() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = palette.mint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -258,7 +277,7 @@ private fun QueryLogCard(entry: QueryLogEntry) {
                 Text(
                     text = entry.reason,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

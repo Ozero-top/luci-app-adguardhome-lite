@@ -1,6 +1,5 @@
 package top.ozero.aghmanage.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,10 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -54,6 +52,7 @@ fun LoginScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val palette = LocalAghPalette.current
 
     fun submit() {
         if (busy) return
@@ -84,21 +83,20 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFFFFDF7))
+            .background(palette.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
             text = "AGHTools管理器",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = Color.Black
+            style = MaterialTheme.typography.headlineLarge,
+            color = palette.textPrimary
         )
         Text(
             text = "连接局域网内的路由器，管理 DNS 过滤与统计。",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF5A5F52)
+            color = palette.textSecondary
         )
 
         Spacer(Modifier.height(8.dp))
@@ -109,6 +107,7 @@ fun LoginScreen(
             label = { Text("路由器地址") },
             placeholder = { Text("192.168.1.1") },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             colors = loginFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -118,6 +117,7 @@ fun LoginScreen(
             onValueChange = { port = it.filter { ch -> ch.isDigit() }.take(5) },
             label = { Text("端口") },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             colors = loginFieldColors(),
             modifier = Modifier.fillMaxWidth()
@@ -127,7 +127,11 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("使用 HTTPS", style = MaterialTheme.typography.bodyMedium, color = Color.Black)
+            Text(
+                "使用 HTTPS",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textPrimary
+            )
             Spacer(Modifier.weight(1f))
             Switch(checked = https, onCheckedChange = { https = it })
         }
@@ -137,6 +141,7 @@ fun LoginScreen(
             onValueChange = { user = it },
             label = { Text("用户名") },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             colors = loginFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -146,6 +151,7 @@ fun LoginScreen(
             onValueChange = { pass = it },
             label = { Text("密码") },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             colors = loginFieldColors(),
@@ -156,16 +162,17 @@ fun LoginScreen(
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFB04A3A)
+                color = palette.red
             )
         }
 
         Button(
             onClick = { submit() },
             enabled = !busy,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(50.dp)
         ) {
             if (busy) {
                 CircularProgressIndicator(
@@ -176,43 +183,39 @@ fun LoginScreen(
                 Spacer(Modifier.width(10.dp))
                 Text("连接中")
             } else {
-                Text("连接")
+                Text("连接", fontWeight = FontWeight.SemiBold)
             }
         }
 
         Text(
             text = "账号密码用于登录路由器 LuCI，保存在系统加密存储中。",
             style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF5A5F52)
+            color = palette.textSecondary
         )
 
         OutlinedButton(
             onClick = onClientOnly,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
-            border = BorderStroke(1.dp, Color(0xFF4F7D3A)),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color(0xFFE9F0DF),
-                contentColor = Color(0xFF2F3B2A)
-            )
+                .height(50.dp)
         ) {
-            Text("仅使用手机端过滤（不连接路由器）")
+            Text("仅使用手机端过滤（不连接路由器）", color = palette.mint)
         }
     }
 }
 
 @Composable
 private fun loginFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.Black,
-    unfocusedTextColor = Color.Black,
-    focusedContainerColor = Color.Transparent,
-    unfocusedContainerColor = Color.Transparent,
-    cursorColor = Color.Black,
-    focusedLabelColor = Color.Black,
-    unfocusedLabelColor = Color.Black,
-    focusedPlaceholderColor = Color.Black,
-    unfocusedPlaceholderColor = Color.Black,
-    focusedBorderColor = Color(0xFF4F7D3A),
-    unfocusedBorderColor = Color(0xFFC9BDA1)
+    focusedTextColor = LocalAghPalette.current.textPrimary,
+    unfocusedTextColor = LocalAghPalette.current.textPrimary,
+    focusedContainerColor = LocalAghPalette.current.glass,
+    unfocusedContainerColor = LocalAghPalette.current.glass,
+    cursorColor = LocalAghPalette.current.mint,
+    focusedLabelColor = LocalAghPalette.current.textSecondary,
+    unfocusedLabelColor = LocalAghPalette.current.textSecondary,
+    focusedPlaceholderColor = LocalAghPalette.current.textTertiary,
+    unfocusedPlaceholderColor = LocalAghPalette.current.textTertiary,
+    focusedBorderColor = LocalAghPalette.current.mint.copy(alpha = 0.55f),
+    unfocusedBorderColor = LocalAghPalette.current.stroke
 )

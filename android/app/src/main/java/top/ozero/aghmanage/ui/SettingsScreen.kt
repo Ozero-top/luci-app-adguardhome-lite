@@ -4,11 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -166,7 +166,7 @@ fun SettingsScreen(client: AghClient) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -184,7 +184,7 @@ fun SettingsScreen(client: AghClient) {
             item { SectionCard { Text("正在读取设置…", style = MaterialTheme.typography.bodyMedium) } }
         } else {
             item {
-                SectionCard("基础设置") {
+                GroupCard("基础设置") {
                     SwitchRow("启用服务", f.enabled) { v -> form = f.copy(enabled = v) }
                     NumberField("Web 端口（1-65535）", f.webPort) { v -> form = f.copy(webPort = v) }
                     ChoiceRow("DNS 接管方式", dnsModeLabel(f.dnsMode)) {
@@ -244,7 +244,7 @@ fun SettingsScreen(client: AghClient) {
             }
 
             item {
-                SectionCard("DNS 缓存") {
+                GroupCard("DNS 缓存") {
                     SwitchRow("启用缓存", f.cacheEnabled) { v -> form = f.copy(cacheEnabled = v) }
                     NumberField("缓存大小（1-256 MB）", f.cacheSizeMb) { v -> form = f.copy(cacheSizeMb = v) }
                     NumberField("最小 TTL（秒，0 表示不限制）", f.cacheTtlMin) { v -> form = f.copy(cacheTtlMin = v) }
@@ -254,7 +254,7 @@ fun SettingsScreen(client: AghClient) {
             }
 
             item {
-                SectionCard("上游 DNS") {
+                GroupCard("上游 DNS") {
                     ChoiceRow("加密上游", cryptoLabel(f.dnsCrypto)) {
                         choices = ChoiceSpec(
                             "加密上游",
@@ -275,18 +275,24 @@ fun SettingsScreen(client: AghClient) {
                             label = { Text("自定义加密上游") },
                             placeholder = { Text("https:// 或 tls:// 或 quic:// 或 sdns://") },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                     if (current?.cryptoBlocked == true) {
                         Text(
                             text = "当前上游由自定义设置管理，加密预设不会生效。",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                         )
                     }
                     if (current != null && current.upstreamCurrent.isNotEmpty()) {
-                        InfoRow("当前上游", current.upstreamCurrent)
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            InfoRow("当前上游", current.upstreamCurrent)
+                        }
                     }
                     ChoiceRow("上游来源", if (f.upstreamSource == "custom") "自定义" else "自动") {
                         choices = ChoiceSpec(
@@ -301,25 +307,32 @@ fun SettingsScreen(client: AghClient) {
                             onValueChange = { v -> form = f.copy(upstreamCustom = v) },
                             label = { Text("自定义上游 DNS（空格分隔）") },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
 
             item {
-                SectionCard("直连排除") {
+                GroupCard("直连排除") {
                     Text(
                         text = "这些接口 / 客户端不经过 AdGuard Home，通常用于旁路由或特殊设备。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LocalAghPalette.current.textSecondary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                     OutlinedTextField(
                         value = f.bypassIfaces,
                         onValueChange = { v -> form = f.copy(bypassIfaces = v) },
                         label = { Text("排除接口（空格分隔）") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         placeholder = { Text("br-lan eth0") }
                     )
                     OutlinedTextField(
@@ -327,33 +340,40 @@ fun SettingsScreen(client: AghClient) {
                         onValueChange = { v -> form = f.copy(bypassClients = v) },
                         label = { Text("排除客户端（空格分隔）") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         placeholder = { Text("192.168.1.10 192.168.1.0/24") }
                     )
                     if (current != null && current.devices.isNotEmpty()) {
                         Text(
                             text = "可用接口：" + current.devices.joinToString("  "),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = LocalAghPalette.current.textSecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
 
             item {
-                SectionCard("数据保留") {
+                GroupCard("数据保留") {
                     NumberField("统计保留天数（1-3650）", f.statsDays) { v -> form = f.copy(statsDays = v) }
                     NumberField("查询日志保留天数（1-3650）", f.queryDays) { v -> form = f.copy(queryDays = v) }
-                    OutlinedButton(
-                        onClick = {
-                            perform("保留周期已保存") {
-                                client.saveRetention(f.statsDays.toIntOrNull() ?: 30, f.queryDays.toIntOrNull() ?: 30)
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("保存保留周期")
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                perform("保留周期已保存") {
+                                    client.saveRetention(f.statsDays.toIntOrNull() ?: 30, f.queryDays.toIntOrNull() ?: 30)
+                                }
+                            },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("保存保留周期")
+                        }
                     }
                 }
             }
@@ -370,16 +390,24 @@ fun SettingsScreen(client: AghClient) {
                         }
                     },
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
                 ) {
                     Text("保存设置")
                 }
             }
 
             item {
-                SectionCard("配置文件 YAML") {
-                    InfoRow("路径", yamlPath)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GroupCard("配置文件 YAML") {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        InfoRow("路径", yamlPath)
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) {
                         OutlinedButton(
                             onClick = {
                                 perform("配置文件已加载") {
@@ -389,6 +417,7 @@ fun SettingsScreen(client: AghClient) {
                                 }
                             },
                             enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("加载 YAML")
@@ -396,6 +425,7 @@ fun SettingsScreen(client: AghClient) {
                         OutlinedButton(
                             onClick = { yamlText = null },
                             enabled = yamlText != null,
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("收起")
@@ -403,30 +433,37 @@ fun SettingsScreen(client: AghClient) {
                     }
                     val text = yamlText
                     if (text != null) {
-                        OutlinedTextField(
-                            value = text,
-                            onValueChange = { yamlText = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 12,
-                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                        )
-                        Button(
-                            onClick = {
-                                val body = yamlText
-                                if (body != null) {
-                                    pending = PendingAction(
-                                        title = "保存 YAML",
-                                        text = "保存前会执行 --check-config 校验，校验通过后写入并重启服务。确定继续？",
-                                        confirmLabel = "保存"
-                                    ) {
-                                        perform("配置文件已保存") { client.saveYaml(body) }
-                                    }
-                                }
-                            },
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth()
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         ) {
-                            Text("校验并保存 YAML")
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { yamlText = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 12,
+                                shape = RoundedCornerShape(12.dp),
+                                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                            )
+                            Button(
+                                onClick = {
+                                    val body = yamlText
+                                    if (body != null) {
+                                        pending = PendingAction(
+                                            title = "保存 YAML",
+                                            text = "保存前会执行 --check-config 校验，校验通过后写入并重启服务。确定继续？",
+                                            confirmLabel = "保存"
+                                        ) {
+                                            perform("配置文件已保存") { client.saveYaml(body) }
+                                        }
+                                    }
+                                },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("校验并保存 YAML")
+                            }
                         }
                     }
                 }
@@ -436,7 +473,8 @@ fun SettingsScreen(client: AghClient) {
                 Text(
                     text = "配置路径：${current?.configPath ?: "-"}\n面板账号：${current?.adminUser ?: "-"}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = LocalAghPalette.current.textTertiary,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
         }
@@ -451,37 +489,29 @@ fun SettingsScreen(client: AghClient) {
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
+    GroupRow(
+        label = label,
+        trailing = { Switch(checked = checked, onCheckedChange = onChange) }
+    )
 }
 
 @Composable
 private fun ChoiceRow(label: String, value: String, onClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onClick) { Text(value) }
-    }
+    GroupRow(label = label, value = value, onClick = onClick)
 }
 
 @Composable
 private fun NumberField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input -> onValueChange(input.filter { it.isDigit() }.take(7)) },
-        label = { Text(label) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-private fun channelLabel(value: String): String = when (value) {
-    "beta" -> "预发布版"
-    "legacy" -> "旧版本"
-    else -> "正式版"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { input -> onValueChange(input.filter { it.isDigit() }.take(7)) },
+            label = { Text(label) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 private fun proxyLabel(value: String): String = when (value) {

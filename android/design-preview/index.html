@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGHTools 管理器 · 界面重构预览</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+  <header class="page__head">
+    <p class="kicker">Interface Redesign · Preview</p>
+    <h1>AGHTools 管理器<br>移动端界面重构</h1>
+    <p class="lede">
+      把原来的「卡片堆叠 + 五行底部导航」改为 iOS 26 的玻璃层次：主对象是概览页的
+      <b>防护环</b>，其余页面统一为分组列表（Grouped List）结构。以下是 7 个页面的静态预览，代码尚未改动。
+    </p>
+    <div class="controls">
+      <div class="seg" id="theme-seg">
+        <button class="seg__btn is-on" data-theme-btn="dark">深色</button>
+        <button class="seg__btn" data-theme-btn="light">浅色</button>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="annot-toggle">
+        <span class="toggle__track"></span>
+        <span>显示组件标注</span>
+      </label>
+    </div>
+  </header>
+
+  <div class="board">
+
+    <!-- ============ 1 登录 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>登录</h3>
+        <p>地址 / 端口 / HTTPS 收进一行，凭据折叠</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="login-hero">
+              <div class="app-mark">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6L12 3Z"/>
+                  <path d="m8.8 12.2 2.2 2.2 4.2-4.6"/>
+                </svg>
+              </div>
+              <h2>AGHTools 管理器</h2>
+              <p>连接局域网路由器，管理 DNS 过滤、查询日志与内核</p>
+            </div>
+
+            <div class="group" data-spec="Grouped List / 单列 16pt">
+              <div class="row">
+                <span class="row__label">路由器地址</span>
+                <span class="row__value" style="color:var(--txt)">192.168.100.254</span>
+              </div>
+              <div class="row">
+                <span class="row__label">端口</span>
+                <span class="row__value" style="color:var(--txt)">80</span>
+              </div>
+              <div class="row">
+                <span class="row__label">使用 HTTPS</span>
+                <span class="switch"></span>
+              </div>
+            </div>
+
+            <div class="group-label">登录凭据</div>
+            <div class="group">
+              <div class="row">
+                <span class="row__label">用户名</span>
+                <span class="row__value" style="color:var(--txt)">root</span>
+              </div>
+              <div class="row">
+                <span class="row__label">密码</span>
+                <span class="row__value" style="letter-spacing:.18em">••••••••</span>
+              </div>
+            </div>
+
+            <div class="login-actions">
+              <button class="btn btn--primary" data-spec="Primary 50pt">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M7.5 6.8a8 8 0 1 0 9 0"/></svg>
+                连接路由器
+              </button>
+              <button class="btn btn--ghost" style="margin-top:10px">
+                仅使用手机端过滤
+              </button>
+            </div>
+
+            <p class="footnote">凭据保存在系统加密存储中，仅用于登录路由器 LuCI。</p>
+          </div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 2 概览 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>概览</h3>
+        <p>拦截率升为页面主对象，统计与操作分层下沉</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">概览</h2>
+                <p class="large-title__sub">AGHTools 管理器 · 192.168.100.254</p>
+              </div>
+              <span class="spacer"></span>
+              <span class="pill pill--ok"><i class="pill__dot"></i>运行中</span>
+            </div>
+
+            <div class="hero" data-spec="Hero · 防护环">
+              <div class="hero__top">
+                <span class="hero__label">今日拦截率</span>
+                <span class="caption">PassWall 前置</span>
+              </div>
+              <div class="ring-wrap">
+                <div class="ring" style="background:conic-gradient(from -90deg, var(--mint) 0turn, var(--mint-deep) .168turn, var(--ring-track) .168turn, var(--ring-track) 1turn)"></div>
+                <div class="ring__inner">
+                  <span class="ring__num">16.8<span style="font-size:22px">%</span></span>
+                  <span class="ring__unit">23,418 / 139,402</span>
+                </div>
+              </div>
+              <div class="hero__split">
+                <div>
+                  <span class="hero-k">查询总数</span>
+                  <span class="hero-v">139,402</span>
+                </div>
+                <div>
+                  <span class="hero-k">平均耗时</span>
+                  <span class="hero-v">12.4 <span style="font-size:11px;color:var(--txt-2)">ms</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="qa-row" data-spec="Quick Actions">
+              <div class="qa">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v10"/><path d="M8.2 5.6a7.6 7.6 0 1 0 7.6 0"/></svg>
+                停止服务
+              </div>
+              <div class="qa">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.6 6"/><path d="M20 5v6h-6"/></svg>
+                清空统计
+              </div>
+              <div class="qa">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 12 2.2 2.2L15.5 9.7"/><circle cx="12" cy="12" r="8.4"/></svg>
+                自检
+              </div>
+            </div>
+
+            <div class="notice notice--bad" data-spec="Inline Notice">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:1px"><path d="M12 8v5"/><path d="M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg>
+              <span><b>上游未指向 PassWall 端口</b><br>当前上游 127.0.0.1:7913，PassWall DNS 端口为 7914。到设置里重新保存一次即可修正。</span>
+            </div>
+
+            <div class="stats">
+              <div class="stat">
+                <div class="stat__k">已拦截</div>
+                <div class="stat__v">23,418</div>
+                <div class="stat__s">其中广告 61%</div>
+              </div>
+              <div class="stat">
+                <div class="stat__k">内核</div>
+                <div class="stat__v" style="font-size:17px">v0.107.71</div>
+                <div class="stat__s">正式版 · 可更新</div>
+              </div>
+            </div>
+
+            <div class="group-label">运行信息</div>
+            <div class="group">
+              <div class="row">
+                <span class="row__label">DNS 接管</span>
+                <span class="row__value">PassWall 前置</span>
+              </div>
+              <div class="row">
+                <span class="row__label">DNS 端口</span>
+                <span class="row__value">7914</span>
+              </div>
+              <div class="row">
+                <span class="row__label">面板端口</span>
+                <span class="row__value">13800</span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">开机自启</span>
+                <span class="row__value" style="color:var(--mint)">已开启</span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tabbar">
+            <button class="tab is-active">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+              概览
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>
+              日志
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+              规则
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+              设置
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              更多
+            </button>
+          </nav>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 3 日志 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>日志</h3>
+        <p>系统日志与查询日志合并为一个页面，顶部分段切换</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">日志</h2>
+                <p class="large-title__sub">最近 50 条查询记录</p>
+              </div>
+              <span class="spacer"></span>
+              <span class="pill">自动刷新</span>
+            </div>
+
+            <div class="seg-ctl" data-spec="Segmented Control">
+              <div class="seg-ctl__item is-active">查询日志</div>
+              <div class="seg-ctl__item">系统日志</div>
+            </div>
+
+            <div class="search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+              搜索域名或客户端
+            </div>
+
+            <div class="chips">
+              <span class="chip is-active">全部</span>
+              <span class="chip">已拦截</span>
+              <span class="chip">已放行</span>
+              <span class="chip">已缓存</span>
+            </div>
+
+            <div class="group" style="margin-top:14px" data-spec="Log List · 单行 12/16">
+              <div class="log-item">
+                <span class="log-time">09:41:22</span>
+                <div class="log-item__body">
+                  <div class="log-domain">ads.track-cdn.net</div>
+                  <div class="log-meta">iPhone · AAAA · 0.8ms</div>
+                  <div class="log-rule">||track-cdn.net^ · 全站广告</div>
+                </div>
+                <span class="pill pill--bad">拦截</span>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:41:20</span>
+                <div class="log-item__body">
+                  <div class="log-domain">api.github.com</div>
+                  <div class="log-meta">MacBook · A · 14.2ms</div>
+                </div>
+                <span class="pill pill--ok">放行</span>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:41:18</span>
+                <div class="log-item__body">
+                  <div class="log-domain">app-measurement.com</div>
+                  <div class="log-meta">Pixel 8 · A · 0.4ms</div>
+                  <div class="log-rule">||app-measurement.com^ · 跟踪统计</div>
+                </div>
+                <span class="pill pill--bad">拦截</span>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:41:15</span>
+                <div class="log-item__body">
+                  <div class="log-domain">cdn.jsdelivr.net</div>
+                  <div class="log-meta">客厅电视 · A · 2.1ms</div>
+                </div>
+                <span class="pill pill--ok">放行</span>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:41:11</span>
+                <div class="log-item__body">
+                  <div class="log-domain">doubleclick.net</div>
+                  <div class="log-meta">iPhone · A · 0.6ms</div>
+                  <div class="log-rule">||doubleclick.net^ · 全站广告</div>
+                </div>
+                <span class="pill pill--bad">拦截</span>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:41:08</span>
+                <div class="log-item__body">
+                  <div class="log-domain">time.apple.com</div>
+                  <div class="log-meta">iPad · A · 8.7ms</div>
+                </div>
+                <span class="pill pill--ok">放行</span>
+              </div>
+            </div>
+
+            <button class="btn btn--ghost btn--sm" style="margin-top:12px">加载更多</button>
+          </div>
+
+          <nav class="tabbar">
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+              概览
+            </button>
+            <button class="tab is-active">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>
+              日志
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+              规则
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+              设置
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              更多
+            </button>
+          </nav>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 4 规则 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>规则</h3>
+        <p>四个功能开关压成一组，订阅列表独立成区</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">规则</h2>
+                <p class="large-title__sub">订阅 8 个 · 自定义 14 条</p>
+              </div>
+              <span class="spacer"></span>
+              <span class="pill pill--ok"><i class="pill__dot"></i>已生效</span>
+            </div>
+
+            <div class="group" data-spec="Toggle Group">
+              <div class="row">
+                <span class="row__label">过滤总开关</span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">安全搜索</span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">家长控制</span>
+                <span class="switch"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">
+                  成人内容
+                  <span class="row__hint">与家长控制互斥</span>
+                </span>
+                <span class="switch"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">安全浏览</span>
+                <span class="switch is-on"></span>
+              </div>
+            </div>
+
+            <div class="group-label">预置规则档位</div>
+            <div class="group pad">
+              <div class="seg-ctl">
+                <div class="seg-ctl__item">512 MB</div>
+                <div class="seg-ctl__item is-active">1 GB</div>
+                <div class="seg-ctl__item">2 GB</div>
+              </div>
+              <p class="caption" style="margin:9px 0 0">切换会自动添加 / 移除对应档位的内置列表。</p>
+            </div>
+
+            <div class="group-label">订阅列表</div>
+            <div class="group">
+              <div class="row">
+                <div class="row__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+                </div>
+                <span class="row__label">
+                  HaGeZi Multi PRO
+                  <span class="row__hint">jsdelivr · 128,402 条</span>
+                </span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row">
+                <div class="row__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+                </div>
+                <span class="row__label">
+                  中文广告拦截
+                  <span class="row__hint">jsdelivr · 34,120 条</span>
+                </span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row">
+                <div class="row__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+                </div>
+                <span class="row__label">
+                  HaGeZi NSFW
+                  <span class="row__hint">未启用 · 9,842 条</span>
+                </span>
+                <span class="switch"></span>
+              </div>
+              <div class="row">
+                <div class="row__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+                </div>
+                <span class="row__label">
+                  自定义白名单
+                  <span class="row__hint">自建 · 216 条</span>
+                </span>
+                <span class="pill pill--ok" style="margin-right:6px">白名单</span>
+                <span class="switch is-on"></span>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn--ghost btn--sm">添加订阅</button>
+              <button class="btn btn--ghost btn--sm">自定义规则</button>
+            </div>
+          </div>
+
+          <nav class="tabbar">
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+              概览
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>
+              日志
+            </button>
+            <button class="tab is-active">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+              规则
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+              设置
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              更多
+            </button>
+          </nav>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 5 设置 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>设置</h3>
+        <p>长表单拆成 6 个分组，选项改为弹层选择</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">设置</h2>
+                <p class="large-title__sub">改动后点右上角保存生效</p>
+              </div>
+              <span class="spacer"></span>
+              <span class="pill pill--ok">已保存</span>
+            </div>
+
+            <div class="group-label" style="margin-top:0">基础</div>
+            <div class="group" data-spec="Settings Group">
+              <div class="row">
+                <span class="row__label">启用服务</span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">DNS 接管方式</span>
+                <span class="row__value" style="color:var(--txt)">PassWall 前置</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">Web 端口</span>
+                <span class="row__value" style="color:var(--txt)">13800</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">更新通道</span>
+                <span class="row__value" style="color:var(--txt)">正式版</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">内核位置</span>
+                <span class="row__value">闪存（重启保留）</span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <div class="group-label">DNS 缓存</div>
+            <div class="group">
+              <div class="row">
+                <span class="row__label">启用缓存</span>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">缓存大小</span>
+                <span class="row__value" style="color:var(--txt)">16 MB</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">乐观缓存</span>
+                <span class="switch"></span>
+              </div>
+            </div>
+
+            <div class="group-label">上游 DNS</div>
+            <div class="group">
+              <div class="row row--action">
+                <span class="row__label">加密上游</span>
+                <span class="row__value" style="color:var(--txt)">阿里 DoH</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">上游来源</span>
+                <span class="row__value">自动（插件管理）</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row">
+                <span class="row__label">
+                  当前上游
+                  <span class="row__hint mono">https://dns.alidns.com/dns-query</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="group-label">高级</div>
+            <div class="group">
+              <div class="row row--action">
+                <span class="row__label">编辑 AdGuardHome.yaml</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">统计保留天数</span>
+                <span class="row__value" style="color:var(--txt)">30 天</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">查询日志保留</span>
+                <span class="row__value" style="color:var(--txt)">30 天</span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <button class="btn btn--primary" style="margin-top:16px">保存并应用</button>
+          </div>
+
+          <nav class="tabbar">
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+              概览
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>
+              日志
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+              规则
+            </button>
+            <button class="tab is-active">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+              设置
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              更多
+            </button>
+          </nav>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 6 更多 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>更多</h3>
+        <p>内核 / 插件版本合并为一张状态卡，维护项分组</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">更多</h2>
+                <p class="large-title__sub">内核、插件与维护</p>
+              </div>
+            </div>
+
+            <div class="hero" style="padding:16px 16px 14px" data-spec="Version Card">
+              <div class="hero__top" style="margin-bottom:12px">
+                <span class="hero__label">内核版本</span>
+                <span class="pill pill--warn"><i class="pill__dot"></i>可更新</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:8px">
+                <span style="font-size:25px;font-weight:700;letter-spacing:-.03em">v0.107.71</span>
+                <span style="font-size:12px;color:var(--txt-2)">→ v0.107.73</span>
+              </div>
+              <div class="btn-row" style="margin-top:14px">
+                <button class="btn btn--primary btn--sm" style="flex:1.4">更新内核</button>
+                <button class="btn btn--ghost btn--sm" style="flex:1">日志</button>
+              </div>
+            </div>
+
+            <div class="group-label">插件</div>
+            <div class="group">
+              <div class="row">
+                <span class="row__label">当前版本</span>
+                <span class="row__value" style="color:var(--txt)">1.3.13-5</span>
+              </div>
+              <div class="row">
+                <span class="row__label">最新版本</span>
+                <span class="row__value" style="color:var(--mint)">1.3.13-5（最新）</span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">检查更新</span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <div class="group-label">维护</div>
+            <div class="group">
+              <div class="row row--action">
+                <span class="row__label">修改面板密码</span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">
+                  旧版残留清理
+                  <span class="row__hint">清理前自动备份到 /etc/adguardhome_lite</span>
+                </span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <div class="group-label">关于</div>
+            <div class="group">
+              <div class="row">
+                <span class="row__label">应用版本</span>
+                <span class="row__value">1.3.12-1</span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">退出登录</span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <p class="caption" style="margin-top:14px;padding:0 4px">
+              本应用包含路由器插件管理与手机端过滤。手机端过滤只接管 DNS，可在登录页进入后开启或暂停。
+            </p>
+          </div>
+
+          <nav class="tabbar">
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+              概览
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>
+              日志
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+              规则
+            </button>
+            <button class="tab">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></svg>
+              设置
+            </button>
+            <button class="tab is-active">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              更多
+            </button>
+          </nav>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 7 手机端过滤 ============ -->
+    <div class="device">
+      <div class="device__head">
+        <h3>手机端过滤</h3>
+        <p>开关升为 Hero 卡，拦截计数直接可见</p>
+      </div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone__screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="sb-icons">
+              <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 10.2 5.4 7.6a3.7 3.7 0 0 1 5.2 0L8 10.2Zm-4.1-4.1-1.4-1.4a7.8 7.8 0 0 1 11 0l-1.4 1.4a5.8 5.8 0 0 0-8.2 0Z"/></svg>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+
+          <div class="content">
+            <div class="title-row">
+              <div>
+                <h2 class="large-title">手机端过滤</h2>
+                <p class="large-title__sub">仅接管本机 DNS，不代理其它流量</p>
+              </div>
+            </div>
+
+            <div class="hero" style="padding:18px" data-spec="Status Hero">
+              <div style="display:flex;align-items:center;gap:14px">
+                <div style="position:relative;width:56px;height:56px;flex:none">
+                  <div class="ring" style="background:conic-gradient(from -90deg,var(--mint) 0turn,var(--mint-deep) 1turn);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))"></div>
+                  <div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--mint)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.8 6.4v5.2c0 4.2 3 7.8 7.2 9 4.2-1.2 7.2-4.8 7.2-9V6.4L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+                  </div>
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--mint)">过滤已开启</div>
+                  <div style="font-size:12px;color:var(--txt-2);margin-top:2px">通知栏或磁贴可暂停 30 秒</div>
+                </div>
+                <span class="switch is-on"></span>
+              </div>
+              <div class="hero__split" style="margin-top:14px">
+                <div>
+                  <span class="hero-k">已拦截</span>
+                  <span class="hero-v">1,284</span>
+                </div>
+                <div>
+                  <span class="hero-k">规则条数</span>
+                  <span class="hero-v">184,920</span>
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top:12px">
+                <button class="btn btn--ghost btn--sm" style="flex:1">暂停 30 秒</button>
+                <button class="btn btn--danger btn--sm" style="flex:1">停止过滤</button>
+              </div>
+            </div>
+
+            <div class="group-label">应用分流</div>
+            <div class="group pad">
+              <div class="seg-ctl">
+                <div class="seg-ctl__item">全部应用</div>
+                <div class="seg-ctl__item is-active">仅选中</div>
+                <div class="seg-ctl__item">排除选中</div>
+              </div>
+              <div class="row" style="padding:13px 0 0;min-height:0">
+                <span class="row__label" style="font-size:13.5px">已选应用</span>
+                <span class="row__value">6 个</span>
+              </div>
+              <button class="btn btn--ghost btn--sm" style="margin-top:10px">选择应用</button>
+            </div>
+
+            <div class="group">
+              <div class="row">
+                <span class="row__label">
+                  开机自启
+                  <span class="row__hint">需已授权 VPN，且关机前处于开启状态</span>
+                </span>
+                <span class="switch"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">
+                  过滤规则
+                  <span class="row__hint">六类清单 · 上次更新 今天 08:12</span>
+                </span>
+                <span class="row__chev"></span>
+              </div>
+              <div class="row row--action">
+                <span class="row__label">
+                  上游 DNS
+                  <span class="row__hint mono">223.5.5.5, 119.29.29.29</span>
+                </span>
+                <span class="row__chev"></span>
+              </div>
+            </div>
+
+            <div class="group-label">拦截日志</div>
+            <div class="group">
+              <div class="log-item">
+                <span class="log-time">09:38</span>
+                <div class="log-item__body">
+                  <div class="log-domain">ads.track-cdn.net</div>
+                  <div class="log-meta">A</div>
+                </div>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:31</span>
+                <div class="log-item__body">
+                  <div class="log-domain">app-measurement.com</div>
+                  <div class="log-meta">AAAA</div>
+                </div>
+              </div>
+              <div class="log-item">
+                <span class="log-time">09:24</span>
+                <div class="log-item__body">
+                  <div class="log-domain">sdk.ads-cn.com</div>
+                  <div class="log-meta">A</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="home-bar"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ 设计说明 ============ -->
+  <section class="spec">
+    <h2>改动要点</h2>
+    <p>
+      预览里的尺寸、圆角、层次都以 iPhone 16 逻辑像素（390×844）标注，落地到 Compose 时按 dp 一一对应。
+      配色仍是原来那套「苔绿 + 米白」的插件家族色，只把明度与对比度调到符合 iOS 26 玻璃质感。
+    </p>
+
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h3>结构变化</h3>
+        <ul>
+          <li>概览新增 <b>防护环</b>：拦截率成为页面唯一焦点，查询数/耗时降为环下双栏</li>
+          <li>所有页面从「散装 Card」改为 <b>分组列表</b>，组内行间 1px 分隔线，组间 20pt</li>
+          <li>底部导航改为悬浮玻璃胶囊，距底 20pt，选中项带薄荷底</li>
+          <li>设置页由长表单改为 <b>行 + 弹层选择</b>，保存按钮固定在内容末尾</li>
+          <li>更多页把内核/插件版本合并为一张 <b>版本卡</b>，维护项收进分组</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h3>色板</h3>
+        <div class="swatches">
+          <div class="swatch" style="background:#3df0ae"><span>#3DF0AE</span></div>
+          <div class="swatch" style="background:#17c98b"><span>#17C98B</span></div>
+          <div class="swatch" style="background:#0a0e14"><span>#0A0E14</span></div>
+          <div class="swatch" style="background:#f2f6f9"><span>#F2F6F9</span></div>
+          <div class="swatch" style="background:#ff8b8b"><span>#FF8B8B</span></div>
+          <div class="swatch" style="background:#ffcb63"><span>#FFCB63</span></div>
+        </div>
+        <ul>
+          <li>主色 <code>#3DF0AE</code> 承接原 <code>#4F7D3A</code> 的语义，提升为发光薄荷绿</li>
+          <li>背景 <code>#0A0E14</code>（原 <code>#06080B</code> 过黑，文字边缘发虚）+ 双径向光晕</li>
+          <li>卡片面 <code>rgba(255,255,255,.075)</code> + 22px 模糊 + 顶部 1px 内高光</li>
+          <li>描边由 9% 提到 <code>13%</code>，行分隔线与卡片边界才看得清</li>
+          <li>辅助文字 <code>74%</code>、三级 <code>48%</code>，正文对比度均 ≥ 7:1</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h3>尺寸与排版</h3>
+        <ul>
+          <li>栅格 8pt，行高最小 50pt，卡片圆角 18pt / Hero 26pt</li>
+          <li>大标题 33pt Bold，行标题 15pt，辅助 11.5pt</li>
+          <li>数字统一 <code>tabular-nums</code>，避免刷新时抖动</li>
+          <li>图标统一 1.9pt 描边、圆头圆角，与 SF Symbols Regular 一致</li>
+          <li>动效统一弹簧曲线 <code>cubic-bezier(.34,1.35,.64,1)</code></li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h3>落到 Compose 的映射</h3>
+        <ul>
+          <li>玻璃面：<code>Modifier.blur</code> 不适用，改用 <code>Surface</code> + 半透明 + <code>graphicsLayer</code> 降噪；Android 14+ 可用 <code>RenderEffect</code></li>
+          <li>防护环：<code>Canvas</code> + <code>drawArc</code>，<code>StrokeCap.Round</code>，14dp 线宽</li>
+          <li>底部导航：<code>NavigationBar</code> 换成自绘 <code>Row</code> + <code>Modifier.clip(RoundedCornerShape(32.dp))</code></li>
+          <li>分组列表：<code>LazyColumn</code> + <code>Modifier.clip</code> 包裹，<code>HorizontalDivider</code> 起始缩进 16dp</li>
+          <li>字体：系统默认（Android 用 Roboto，视觉按 SF 的负字距微调）</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  var seg = document.getElementById('theme-seg');
+  seg.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-theme-btn]');
+    if (!btn) return;
+    var theme = btn.getAttribute('data-theme-btn');
+    document.documentElement.setAttribute('data-theme', theme);
+    Array.prototype.forEach.call(seg.children, function (b) { b.classList.remove('is-on'); });
+    btn.classList.add('is-on');
+  });
+
+  var annot = document.getElementById('annot-toggle');
+  annot.addEventListener('change', function () {
+    document.body.classList.toggle('annot', annot.checked);
+  });
+</script>
+</body>
+</html>

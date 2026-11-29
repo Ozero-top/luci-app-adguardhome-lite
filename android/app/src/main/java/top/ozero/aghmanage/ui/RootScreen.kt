@@ -1,8 +1,18 @@
 package top.ozero.aghmanage.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
@@ -10,8 +20,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,8 +28,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import top.ozero.aghmanage.data.AghClient
 
 private class Tab(val label: String, val icon: ImageVector)
@@ -33,22 +45,60 @@ private val tabs = listOf(
     Tab("更多", Icons.Filled.MoreVert)
 )
 
+/** 悬浮玻璃胶囊导航，脱离内容流，让页面底部内容可以从胶囊下方穿过。 */
+@Composable
+private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(32.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .clip(shape)
+            .background(palette.glassStrong, shape)
+            .border(1.dp, palette.strokeStrong, shape)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEachIndexed { i, tab ->
+            val active = i == index
+            val itemShape = RoundedCornerShape(26.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(itemShape)
+                    .then(if (active) Modifier.background(palette.glassSolid, itemShape) else Modifier)
+                    .clickable { onSelect(i) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = tab.label,
+                    modifier = Modifier.size(20.dp),
+                    tint = if (active) palette.mint else palette.textSecondary
+                )
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (active) palette.textPrimary else palette.textSecondary
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun RootScreen(client: AghClient, onLogout: () -> Unit) {
     var index by remember { mutableStateOf(0) }
+    val palette = LocalAghPalette.current
 
     Scaffold(
+        containerColor = palette.background,
         bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { i, tab ->
-                    NavigationBarItem(
-                        selected = index == i,
-                        onClick = { index = i },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) }
-                    )
-                }
-            }
+            Box(Modifier.systemBarsPadding()) { GlassTabBar(index) { index = it } }
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

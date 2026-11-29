@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,6 +21,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +57,7 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
     var coreLog by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val feedback = rememberFeedback()
+    val palette = LocalAghPalette.current
 
     LaunchedEffect(message, messageIsError) {
         message?.let { feedback(it, messageIsError) }
@@ -142,8 +145,9 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = AghDimens.gutter)
+            .padding(top = AghDimens.gutter, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         ScreenTitle(
             title = "AGHTools管理器",
@@ -154,7 +158,11 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
                     else -> "尚未安装内核"
                 }
             } ?: "读取中…",
-            trailing = { OutlinedButton(onClick = onLogout) { Text("退出") } }
+            trailing = {
+                TextButton(onClick = onLogout) {
+                    Text("退出", color = palette.textSecondary)
+                }
+            }
         )
 
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -166,43 +174,130 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
         if (s == null) {
             SectionCard { Text("正在连接路由器…", style = MaterialTheme.typography.bodyMedium) }
         } else {
-            SectionCard("运行状态") {
-                InfoRow("服务", if (s.running) "运行中" else "已停止")
-                InfoRow("开机自启", if (s.enabled) "已开启" else "已关闭")
-                InfoRow("DNS 接管", dnsModeLabel(s.dnsMode))
-                InfoRow("DNS 端口", s.dnsPort.toString())
-                InfoRow("面板端口", s.webPort.toString())
-                if (s.dnsMode == "passwall" && s.passwallDnsPort > 0 &&
-                    s.upstreamCurrent.isNotBlank() && !s.upstreamCurrent.contains(":${s.passwallDnsPort}")
-                ) {
-                    InfoRow(
-                        "配置建议",
-                        "上游未指向当前 PassWall DNS 端口（${s.passwallDnsPort}），可在设置里重新保存一次",
-                        valueColor = MaterialTheme.colorScheme.error
-                    )
-                }
+            HeroPanel(s)
+
+            GroupCard("运行状态") {
+                GroupRow(
+                    label = "服务",
+                    value = if (s.running) "运行中" else "已停止",
+                    valueColor = if (s.running) palette.mint else palette.textSecondary,
+                    trailing = { Pill(if (s.running) "在线" else "离线", if (s.running) PillTone.Ok else PillTone.Bad) }
+                )
+                GroupRow("开机自启", if (s.enabled) "已开启" else "已关闭")
+                GroupRow("DNS 接管", dnsModeLabel(s.dnsMode))
+                GroupRow("DNS 端口", s.dnsPort.toString())
+                GroupRow("面板端口", s.webPort.toString(), divider = false)
             }
 
-            SectionCard("内核") {
-                InfoRow("已安装", if (s.coreInstalled) "是" else "否")
-                InfoRow("版本", s.coreVersion.ifEmpty { "未安装" })
+            if (s.dnsMode == "passwall" && s.passwallDnsPort > 0 &&
+                s.upstreamCurrent.isNotBlank() && !s.upstreamCurrent.contains(":${s.passwallDnsPort}")
+            ) {
+                NoticeText(
+                    "上游未指向当前 PassWall DNS 端口（${s.passwallDnsPort}），可在设置里重新保存一次",
+                    error = true
+                )
+            }
+
+            GroupCard("内核") {
+                GroupRow(
+                    label = "已安装",
+                    value = if (s.coreInstalled) "是" else "否",
+                    trailing = { Pill(if (s.coreInstalled) "正常" else "缺失", if (s.coreInstalled) PillTone.Ok else PillTone.Warn) }
+                )
+                GroupRow("版本", s.coreVersion.ifEmpty { "未安装" })
                 if (s.coreLatest.isNotEmpty()) {
-                    InfoRow(
-                        "最新版本",
-                        s.coreLatest + if (s.coreUpdate) "（可更新）" else "",
-                        valueColor = if (s.coreUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    GroupRow(
+                        label = "最新版本",
+                        value = s.coreLatest + if (s.coreUpdate) "（可更新）" else "",
+                        valueColor = if (s.coreUpdate) palette.amber else palette.textPrimary
                     )
                 }
-                InfoRow("更新通道", channelLabel(s.channel))
+                GroupRow("更新通道", channelLabel(s.channel))
                 if (s.coreChannel.isNotEmpty() && s.coreChannel != s.channel) {
-                    InfoRow("已安装通道", channelLabel(s.coreChannel))
+                    GroupRow("已安装通道", channelLabel(s.coreChannel))
                 }
-                OutlinedButton(
-                    onClick = { showChannel = true },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("切换内核通道")
+                GroupRow(
+                    label = "切换内核通道",
+                    value = "›",
+                    divider = false,
+                    onClick = { showChannel = true }
+                )
+            }
+
+            Column {
+                GroupLabel("快捷操作")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            if (s.running) {
+                                pending = PendingAction(
+                                    title = "停止服务",
+                                    text = "停止后全屋 DNS 过滤会立即失效，确定继续？",
+                                    confirmLabel = "停止",
+                                    destructive = true
+                                ) { perform("已停止服务") { client.serviceAction("stop") } }
+                            } else {
+                                perform("已提交启动请求") { client.serviceAction("start") }
+                            }
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text(if (s.running) "停止服务" else "启动服务")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            pending = PendingAction(
+                                title = "重启服务",
+                                text = "重启期间 DNS 会短暂不可用，确定继续？",
+                                confirmLabel = "重启"
+                            ) { perform("已提交重启请求") { client.serviceAction("restart") } }
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text("重启服务")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            pending = PendingAction(
+                                title = "清空统计",
+                                text = "将清空查询总数、拦截数与排行数据，无法撤销。",
+                                confirmLabel = "清空",
+                                destructive = true
+                            ) { perform("统计已清空") { client.clearStats() } }
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text("清空统计")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            perform(null) {
+                                selfTest = withContext(Dispatchers.IO) { client.runSelfTest() }
+                            }
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Text("运行自检")
+                    }
                 }
             }
 
@@ -223,93 +318,33 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
                                     text = coreLog.takeLast(6000),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
-                                    lineHeight = 14.sp
+                                    lineHeight = 14.sp,
+                                    color = palette.textSecondary
                                 )
                             }
                         }
                     }
                 }
             }
-
-            SectionCard("统计") {
-                InfoRow("查询总数", formatNumber(s.queries))
-                InfoRow("已拦截", formatNumber(s.blocked))
-                InfoRow("拦截率", String.format("%.1f%%", s.blockedPercent))
-                InfoRow("平均耗时", String.format("%.1f ms", s.avgMs * 1000))
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = {
-                        val action = if (s.running) "stop" else "start"
-                        if (s.running) {
-                            pending = PendingAction(
-                                title = "停止服务",
-                                text = "停止后全屋 DNS 过滤会立即失效，确定继续？",
-                                confirmLabel = "停止",
-                                destructive = true
-                            ) { perform("已停止服务") { client.serviceAction("stop") } }
-                        } else {
-                            perform("已提交启动请求") { client.serviceAction(action) }
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (s.running) "停止服务" else "启动服务")
-                }
-                OutlinedButton(
-                    onClick = {
-                        pending = PendingAction(
-                            title = "重启服务",
-                            text = "重启期间 DNS 会短暂不可用，确定继续？",
-                            confirmLabel = "重启"
-                        ) { perform("已提交重启请求") { client.serviceAction("restart") } }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("重启服务")
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        pending = PendingAction(
-                            title = "清空统计",
-                            text = "将清空查询总数、拦截数与排行数据，无法撤销。",
-                            confirmLabel = "清空",
-                            destructive = true
-                        ) { perform("统计已清空") { client.clearStats() } }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("清空统计")
-                }
-                OutlinedButton(
-                    onClick = {
-                        perform(null) {
-                            selfTest = withContext(Dispatchers.IO) { client.runSelfTest() }
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("运行自检")
-                }
-            }
         }
 
         selfTest?.let { result ->
             SectionCard("自检结果 · DNS 端口 ${result.dnsPort}") {
-                Text(
-                    text = if (result.ok) "全部通过" else "存在异常项",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (result.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = if (result.ok) "全部通过" else "存在异常项",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.textPrimary
+                    )
+                    Pill(
+                        if (result.ok) "正常" else "异常",
+                        if (result.ok) PillTone.Ok else PillTone.Bad
+                    )
+                }
                 result.checks.forEach { check ->
                     Row(
                         verticalAlignment = Alignment.Top,
@@ -320,18 +355,21 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
                                 .padding(top = 6.dp)
                                 .size(8.dp)
                                 .background(
-                                    if (check.ok) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error,
+                                    if (check.ok) palette.mint else palette.red,
                                     CircleShape
                                 )
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(check.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                check.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textPrimary
+                            )
                             if (check.detail.isNotEmpty()) {
                                 Text(
                                     text = check.detail,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
                             }
                         }
@@ -340,13 +378,12 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-
         OutlinedButton(
             onClick = { refreshKey++ },
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(46.dp)
         ) {
             Text("立即刷新")
         }
@@ -370,8 +407,59 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
     }
 }
 
-private fun channelLabel(value: String): String = when (value) {
-    "beta" -> "预发布版"
-    "legacy" -> "旧版本"
-    else -> "正式版"
+/** 概览主对象：防护环 + 三项关键指标。 */
+@Composable
+private fun HeroPanel(s: DashboardStatus) {
+    val palette = LocalAghPalette.current
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AghDimens.heroRadius)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            GuardRing(
+                percent = s.blockedPercent.toFloat(),
+                centerTop = "拦截率",
+                centerMain = String.format("%.1f%%", s.blockedPercent),
+                centerBottom = if (s.running) "防护生效中" else "防护已停止"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HeroStat("查询总数", formatNumber(s.queries), Modifier.weight(1f))
+                HeroStat("已拦截", formatNumber(s.blocked), Modifier.weight(1f))
+                HeroStat("平均耗时", String.format("%.0f ms", s.avgMs * 1000), Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .background(palette.glass, shape)
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textSecondary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.textPrimary
+        )
+    }
 }
