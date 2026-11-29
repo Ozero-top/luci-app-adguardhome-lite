@@ -398,38 +398,6 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
         }
 
         item {
-            GroupCard("自定义域名") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    PlainTextArea(
-                        label = "放行（永不拦截）",
-                        value = customAllow,
-                        placeholder = "一行一个，例如 example.com",
-                        onValueChange = { customAllow = it }
-                    )
-                    PlainTextArea(
-                        label = "拦截（额外屏蔽）",
-                        value = customBlock,
-                        placeholder = "一行一个，支持 ||domain^ 语法",
-                        onValueChange = { customBlock = it },
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                    GhostButton(
-                        text = "保存自定义域名",
-                        compact = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        onClick = { saveCustomDomains() }
-                    )
-                    Text(
-                        text = "放行优先于拦截与订阅规则；保存后立即生效，无需重启过滤。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAghPalette.current.textSecondary,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-            }
-        }
-
-        item {
             GroupCard("应用分流") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     SegmentedControl(
@@ -502,6 +470,38 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
                         compact = true,
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                         onClick = { saveUpstream() }
+                    )
+                }
+            }
+        }
+
+        item {
+            GroupCard("自定义域名") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    PlainTextArea(
+                        label = "放行（永不拦截）",
+                        value = customAllow,
+                        placeholder = "一行一个，例如 example.com",
+                        onValueChange = { customAllow = it }
+                    )
+                    PlainTextArea(
+                        label = "拦截（额外屏蔽）",
+                        value = customBlock,
+                        placeholder = "一行一个，支持 ||domain^ 语法",
+                        onValueChange = { customBlock = it },
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                    GhostButton(
+                        text = "保存自定义域名",
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        onClick = { saveCustomDomains() }
+                    )
+                    Text(
+                        text = "放行优先于拦截与订阅规则；保存后立即生效，无需重启过滤。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalAghPalette.current.textSecondary,
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
             }
