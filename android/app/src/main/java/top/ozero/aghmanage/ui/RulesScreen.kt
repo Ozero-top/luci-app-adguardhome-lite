@@ -56,7 +56,7 @@ fun RulesScreen(client: AghClient) {
     var showRules by remember { mutableStateOf(false) }
     var rulesText by remember { mutableStateOf("") }
     var rulesInitialized by remember { mutableStateOf(false) }
-    var tier by remember { mutableStateOf("1024") }
+    var tier by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val feedback = rememberFeedback()
 
@@ -72,6 +72,14 @@ fun RulesScreen(client: AghClient) {
                 rulesText = fetched.userRules.joinToString("\n")
                 rulesInitialized = true
             }
+            // 高亮必须跟随真实安装的档位，不能硬编码
+            fetched.filters
+                .mapNotNull { Regex("/(\\d+)/[^/]+\\.txt$").find(it.url)?.groupValues?.get(1) }
+                .groupingBy { it }
+                .eachCount()
+                .maxByOrNull { it.value }
+                ?.key
+                ?.let { tier = it }
             loadError = null
         } catch (e: Exception) {
             loadError = e.message ?: "读取规则失败"
