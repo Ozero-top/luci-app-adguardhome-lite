@@ -9,6 +9,7 @@ import android.net.VpnService
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -260,7 +263,11 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
     val remaining = ((state.pausedUntil - now) / 1000).coerceAtLeast(0)
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LocalAghPalette.current.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
