@@ -335,7 +335,9 @@ private fun QueryLogRow(entry: QueryLogEntry, divider: Boolean = true) {
                 text = formatQueryTime(entry.time),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textSecondary,
-                modifier = Modifier.padding(top = 2.dp)
+                modifier = Modifier
+                    .width(52.dp)
+                    .padding(top = 2.dp)
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -352,7 +354,9 @@ private fun QueryLogRow(entry: QueryLogEntry, divider: Boolean = true) {
                 val meta = buildList {
                     add(entry.clientName.ifEmpty { entry.client })
                     if (entry.qtype.isNotEmpty()) add(entry.qtype)
-                    if (entry.elapsedMs.isNotEmpty()) add("${entry.elapsedMs}ms")
+                    entry.elapsedMs.toDoubleOrNull()?.let {
+                        add(if (it < 1) "%.1f ms".format(it) else "%.0f ms".format(it))
+                    }
                 }.filter { it.isNotEmpty() }.joinToString(" · ")
                 Text(
                     text = meta,

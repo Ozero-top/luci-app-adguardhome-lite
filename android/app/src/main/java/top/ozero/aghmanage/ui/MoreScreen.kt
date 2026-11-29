@@ -415,7 +415,10 @@ private fun VersionCard(
     val installed = status?.coreInstalled == true
     val current = status?.coreVersion?.ifEmpty { "未安装" } ?: "读取中…"
     val latest = status?.coreLatest.orEmpty()
-    val hasUpdate = installed && latest.isNotEmpty() && latest != status?.coreVersion
+    // 内核版本可能带 v 前缀，比较前统一去掉，避免同版本误报可更新
+    fun normalize(v: String) = v.removePrefix("v").trim()
+    val hasUpdate = installed && latest.isNotEmpty() &&
+        normalize(latest) != normalize(status?.coreVersion.orEmpty())
 
     GlassSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {

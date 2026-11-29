@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -153,7 +152,7 @@ fun GroupRow(
     valueColor: Color = Color.Unspecified,
     hint: String? = null,
     divider: Boolean = true,
-    compact: Boolean = false,
+    compact: Boolean = true,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
@@ -536,10 +535,19 @@ fun ChoiceChips(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { (key, text) ->
-                FilterChip(
-                    selected = key == selected,
-                    onClick = { onSelect(key) },
-                    label = { Text(text) }
+                val active = key == selected
+                val shape = RoundedCornerShape(50)
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) palette.mintInk else palette.textSecondary,
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (active) palette.mint else palette.glass, shape)
+                        .border(1.dp, if (active) palette.mint else palette.stroke, shape)
+                        .clickable { onSelect(key) }
+                        .padding(horizontal = 13.dp, vertical = 7.dp)
                 )
             }
         }
@@ -644,8 +652,11 @@ fun channelLabel(value: String): String = when (value) {
 fun formatNumber(value: Long): String = String.format("%,d", value)
 
 fun formatQueryTime(raw: String): String {
-    if (raw.length >= 19 && raw[10] == 'T') {
-        return raw.substring(0, 10) + " " + raw.substring(11, 19)
+    // 只保留时分秒，日期由分组展示，避免长串挤占域名
+    val time = when {
+        raw.length >= 19 && raw[10] == 'T' -> raw.substring(11, 19)
+        raw.length >= 19 && raw[10] == ' ' -> raw.substring(11, 19)
+        else -> raw
     }
-    return raw
+    return time
 }
