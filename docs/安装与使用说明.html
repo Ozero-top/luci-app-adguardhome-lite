@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>安装与使用说明 · 1.3.13-5</title>
+  <title>安装与使用说明 · 1.3.13-6</title>
 <style>
 :root { color-scheme: light dark; --fg:#222; --bg:#fff; --code-bg:#f6f8fa; --border:#e5e7eb; --accent:#2563eb; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e5e7eb; --bg:#11151d; --code-bg:#1a2030; --border:#2a3142; --accent:#60a5fa; } }
@@ -35,7 +35,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
       <h1>AdGuard Home 管理中心 使用说明</h1>
       <p>本插件负责<strong>安装、DNS 接管、过滤、看护与统计</strong>；更细的高级项仍可在 AdGuard Home 面板中设置。</p>
       <div class="meta">
-        <span>适用版本 <code>1.3.13-5</code></span>
+        <span>适用版本 <code>1.3.13-6</code></span>
         <span>OpenWrt / ImmortalWrt / iStoreOS</span>
       </div>
     </div>
@@ -460,11 +460,11 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     python tools/build_run.py      # 离线 .run + manifest-&lt;版本&gt;.txt</code></pre>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-5_all.ipk</code></li>
-      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-5-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-5_all.apk</code>（实验性）</li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-5.run</code></li>
-      <li><code>dist/manifest-1.3.13-5.txt</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-6_all.ipk</code></li>
+      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-6-legacy_all.ipk</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-6_all.apk</code>（实验性）</li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-6.run</code></li>
+      <li><code>dist/manifest-1.3.13-6.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
@@ -490,6 +490,10 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
         <tr>
           <th>版本</th>
           <th>主要变化</th>
+        </tr>
+        <tr>
+          <td>1.3.13-6</td>
+          <td>适配手机 App 控制，按需升级：配置、规则、日志、内核与插件接口与 Android 版「AGHTools 管理器」对齐；App 保存设置时保留面板地址不再覆盖；概览新增 PassWall 上游端口校验提示；修正面板主题监听与初始化顺序。同步发布 Android App 0.1.12（界面重做、手机端本地过滤、自定义放行/拦截、DNS 缓存、规则更新提示）</td>
         </tr>
         <tr>
           <td>1.3.13-5</td>
@@ -655,6 +659,6 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     </ul>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-5 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-6 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
 </body>
 </html>

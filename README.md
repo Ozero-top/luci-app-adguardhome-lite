@@ -175,14 +175,14 @@ curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci
 已用 ipk 安装的设备可以强制重装：
 
 ```sh
-opkg install --force-reinstall /tmp/luci-app-adguardhome-lite_1.3.13-5_all.ipk
+opkg install --force-reinstall /tmp/luci-app-adguardhome-lite_1.3.13-6_all.ipk
 ```
 
 **常用参数**
 
 | 参数 | 作用 |
 |---|---|
-| `-v 1.3.13-5` | 指定版本；`-v latest` 取最新 Release |
+| `-v 1.3.13-6` | 指定版本；`-v latest` 取最新 Release |
 | `-f, --force` | 强制更新：忽略版本标签，用 main 分支最新代码覆盖安装 |
 | `-m https://gh-proxy.org` | 指定反代，可重复 |
 | `--no-deps` | 跳过依赖检查（依赖已装好时更快） |
@@ -200,7 +200,7 @@ sh install.sh --uninstall
 sh install.sh -f
 
 # 安装指定版本并指定反代
-sh install.sh -v 1.3.13-5 -m https://gh-proxy.org
+sh install.sh -v 1.3.13-6 -m https://gh-proxy.org
 ```
 
 > 💡 脚本安装不会出现在 `apk` 已安装列表，升级 / 卸载请继续用 `install.sh`；配置与内核重复安装时保留。
@@ -489,6 +489,15 @@ make package/luci-app-adguardhome-lite/compile V=s
 ---
 
 ## 更新日志
+
+### 1.3.13-6
+
+- **适配手机 App 控制**：配置、规则、日志、内核与插件更新接口与 Android 版「AGHTools 管理器」对齐，装好插件即可用手机管理
+- **保存设置保留面板地址**：从 App 保存设置时不再覆盖 `webaddr`，避免面板端口被改回默认值
+- **PassWall 上游端口检查**：概览新增上游端口校验提示，上游未指向 PassWall DNS 端口时给出明确提醒
+- **面板细节修复**：修正主题监听与页面初始化顺序，刷新后不再闪回默认主题
+- **Android App**：同步发布 0.1.12，界面按 iOS 玻璃风格重做，新增手机端本地过滤（自定义放行/拦截、DNS 缓存、规则更新提示）
+- **升级提示**：需要用手机 App 管理或使用 PassWall 前置的用户建议升级；仅在网页端使用可按需升级
 
 ### 1.3.13-5
 
