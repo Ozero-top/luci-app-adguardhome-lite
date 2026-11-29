@@ -13,6 +13,8 @@ data class DashboardStatus(
     val avgMs: Double,
     val coreInstalled: Boolean,
     val dnsPort: Int,
+    val passwallDnsPort: Int,
+    val upstreamCurrent: String,
     val coreLatest: String,
     val coreUpdate: Boolean,
     val pluginVersion: String,
@@ -28,6 +30,15 @@ data class DashboardStatus(
         get() = if (queries > 0) blocked * 100.0 / queries else 0.0
 
     companion object {
+        /** 上游在 status 里是数组、在设置里是字符串，两种都兼容。 */
+        private fun upstreamText(json: JSONObject): String {
+            val array = json.optJSONArray("upstream_current")
+            if (array != null) {
+                return (0 until array.length()).joinToString(", ") { array.optString(it) }
+            }
+            return json.optString("upstream_current")
+        }
+
         fun parse(json: JSONObject): DashboardStatus {
             val stats = json.optJSONObject("stats") ?: JSONObject()
             val coreUpdate = json.optJSONObject("core_update") ?: JSONObject()
@@ -43,6 +54,8 @@ data class DashboardStatus(
                 avgMs = stats.optDouble("avg", 0.0),
                 coreInstalled = json.optBoolean("core", false),
                 dnsPort = json.optInt("dns_port", 53),
+                passwallDnsPort = json.optInt("passwall_dns_port", 0),
+                upstreamCurrent = upstreamText(json),
                 coreLatest = coreUpdate.optString("latest"),
                 coreUpdate = coreUpdate.optBoolean("update", false),
                 pluginVersion = plugin.optString("current"),

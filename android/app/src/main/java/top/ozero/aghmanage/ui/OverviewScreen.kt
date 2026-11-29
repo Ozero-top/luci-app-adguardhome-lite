@@ -172,6 +172,15 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
                 InfoRow("DNS 接管", dnsModeLabel(s.dnsMode))
                 InfoRow("DNS 端口", s.dnsPort.toString())
                 InfoRow("面板端口", s.webPort.toString())
+                if (s.dnsMode == "passwall" && s.passwallDnsPort > 0 &&
+                    s.upstreamCurrent.isNotBlank() && !s.upstreamCurrent.contains(":${s.passwallDnsPort}")
+                ) {
+                    InfoRow(
+                        "配置建议",
+                        "上游未指向当前 PassWall DNS 端口（${s.passwallDnsPort}），可在设置里重新保存一次",
+                        valueColor = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             SectionCard("内核") {
