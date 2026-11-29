@@ -58,6 +58,56 @@ object DnsPacket {
         return out
     }
 
+    /** TC 置位表示响应被截断，此时不应缓存。 */
+    fun isTruncated(payload: ByteArray): Boolean =
+        payload.size >= 4 && (payload[2].toInt() and 0x02) != 0
+
+    /** 缓存命中时把旧报文的事务 ID 改写为当前请求的 ID。 */
+    fun withId(payload: ByteArray, id: Int): ByteArray {
+        if (payload.size < 2) return payload
+        val out = payload.copyOf()
+        out[0] = (id ushr 8).toByte()
+        out[1] = id.toByte()
+        return out
+    }
+
+    /** 返回应答段中的最小 TTL（秒），无法解析或无应答时返回 0。 */
+    fun minTtl(payload: ByteArray): Int {
+        if (payload.size < 12) return 0
+        val questions = u16(payload, 4)
+        val answers = u16(payload, 6)
+        var pos = 12
+        repeat(questions) {
+            pos = skipName(payload, pos) + 4
+            if (pos > payload.size) return 0
+        }
+        var min = Int.MAX_VALUE
+        repeat(answers) {
+            if (pos >= payload.size) return if (min == Int.MAX_VALUE) 0 else min
+            pos = skipName(payload, pos)
+            if (pos + 10 > payload.size) return if (min == Int.MAX_VALUE) 0 else min
+            val ttl = ((payload[pos + 4].toInt() and 0xff) shl 24) or
+                ((payload[pos + 5].toInt() and 0xff) shl 16) or
+                ((payload[pos + 6].toInt() and 0xff) shl 8) or
+                (payload[pos + 7].toInt() and 0xff)
+            val rdLength = u16(payload, pos + 8)
+            if (ttl < min) min = ttl
+            pos += 10 + rdLength
+        }
+        return if (min == Int.MAX_VALUE) 0 else min
+    }
+
+    private fun skipName(bytes: ByteArray, start: Int): Int {
+        var pos = start
+        while (pos < bytes.size) {
+            val length = bytes[pos].toInt() and 0xff
+            if (length == 0) return pos + 1
+            if (length and 0xc0 == 0xc0) return (pos + 2).coerceAtMost(bytes.size)
+            pos += 1 + length
+        }
+        return bytes.size
+    }
+
     private fun u16(bytes: ByteArray, offset: Int): Int =
         ((bytes[offset].toInt() and 0xff) shl 8) or (bytes[offset + 1].toInt() and 0xff)
 }

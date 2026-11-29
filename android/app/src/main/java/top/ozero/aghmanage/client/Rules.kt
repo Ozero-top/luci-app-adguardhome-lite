@@ -165,8 +165,25 @@ object RuleStore {
             if (file.exists()) file.bufferedReader().use { RuleParser.parseAllow(it, allowed) }
         }
 
+        // 用户在 App 里手工维护的放行 / 拦截域名，放行优先于拦截
+        runCatching {
+            val prefs = ClientPrefs(context)
+            splitDomains(prefs.customAllow).forEach { raw ->
+                RuleParser.extract(raw)?.let { allowed.add(it) }
+            }
+            splitDomains(prefs.customBlock).forEach { raw ->
+                RuleParser.extract(raw)?.let { blocked.add(it) }
+            }
+        }
+
         matcher = DomainMatcher.build(blocked, allowed)
+        DnsCache.clear()
     }
+
+    private fun splitDomains(text: String): List<String> =
+        text.split('\n', '\r', ',', ';', ' ', '\t')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
 
     fun isBlocked(domain: String): Boolean = matcher.isBlocked(domain)
 }
@@ -178,6 +195,31 @@ object RuleUpdater {
 
     private const val TIER = "2048"
     private val CATEGORIES = listOf("security", "chinese", "tracking", "ads", "annoyances", "intl")
+
+    /** 用远端文件的 Last-Modified 判断规则是否有更新；无法判定时按无更新处理，直接放行。 */
+    suspend fun checkUpdate(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val last = ClientPrefs(context).lastUpdate
+        if (last <= 0L) return@withContext true
+        val remote = lastModified("$JS_BASE/$TIER/security.txt")
+            ?: lastModified("$GH_BASE/$TIER/security.txt")
+            ?: return@withContext false
+        remote > last + 60_000L
+    }
+
+    private fun lastModified(url: String): Long? = try {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = "HEAD"
+        connection.connectTimeout = 5000
+        connection.readTimeout = 5000
+        try {
+            connection.responseCode
+            connection.getHeaderFieldDate("Last-Modified", 0L).takeIf { it > 0L }
+        } finally {
+            connection.disconnect()
+        }
+    } catch (e: Exception) {
+        null
+    }
 
     suspend fun update(
         context: Context,

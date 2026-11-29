@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import top.ozero.aghmanage.client.AghVpnService
 import top.ozero.aghmanage.client.AppList
 import top.ozero.aghmanage.client.BlockLog
@@ -95,6 +97,10 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
     var draftSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
     var blockLog by remember { mutableStateOf<List<BlockedEntry>>(emptyList()) }
     var logPage by remember { mutableStateOf(0) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var showUpdatePrompt by remember { mutableStateOf(false) }
+    var customAllow by remember { mutableStateOf(prefs.customAllow) }
+    var customBlock by remember { mutableStateOf(prefs.customBlock) }
     val feedback = rememberFeedback()
 
     LaunchedEffect(message, messageIsError) {
@@ -135,12 +141,32 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
         ActivityResultContracts.RequestPermission()
     ) { }
 
-    fun enableClient() {
+    fun requestVpn() {
         val prepare = VpnService.prepare(context)
         if (prepare != null) {
             vpnLauncher.launch(prepare)
         } else {
             startClient()
+        }
+    }
+
+    /** 开启前先比对云端规则版本，有更新时提示用户，避免长期使用过期规则。 */
+    fun enableClient() {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        message = "正在检查规则更新…"
+        messageIsError = false
+        scope.launch {
+            val hasUpdate = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(6000) { RuleUpdater.checkUpdate(context) } ?: false
+            }
+            checkingUpdate = false
+            message = null
+            if (hasUpdate) {
+                showUpdatePrompt = true
+            } else {
+                requestVpn()
+            }
         }
     }
 
@@ -174,6 +200,17 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
             updating = false
             progress = ""
             ClientState.update { it.copy(rules = RuleStore.count) }
+        }
+    }
+
+    fun saveCustomDomains() {
+        prefs.customAllow = customAllow
+        prefs.customBlock = customBlock
+        scope.launch {
+            withContext(Dispatchers.IO) { RuleStore.load(context) }
+            ClientState.update { it.copy(rules = RuleStore.count) }
+            message = "自定义域名已生效"
+            messageIsError = false
         }
     }
 
@@ -357,6 +394,38 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
                     color = LocalAghPalette.current.textSecondary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
+            }
+        }
+
+        item {
+            GroupCard("自定义域名") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    PlainTextArea(
+                        label = "放行（永不拦截）",
+                        value = customAllow,
+                        placeholder = "一行一个，例如 example.com",
+                        onValueChange = { customAllow = it }
+                    )
+                    PlainTextArea(
+                        label = "拦截（额外屏蔽）",
+                        value = customBlock,
+                        placeholder = "一行一个，支持 ||domain^ 语法",
+                        onValueChange = { customBlock = it },
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                    GhostButton(
+                        text = "保存自定义域名",
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        onClick = { saveCustomDomains() }
+                    )
+                    Text(
+                        text = "放行优先于拦截与订阅规则；保存后立即生效，无需重启过滤。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalAghPalette.current.textSecondary,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
             }
         }
 
@@ -550,6 +619,32 @@ fun ClientScreen(onBack: (() -> Unit)? = null) {
         }
 
         item { Column(Modifier.height(4.dp)) {} }
+    }
+
+    if (showUpdatePrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                showUpdatePrompt = false
+                requestVpn()
+            },
+            title = { Text("发现规则更新") },
+            text = {
+                Text("云端规则比你手机上的更新，建议先更新再开启过滤。更新需要下载约 30 MB 流量。")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUpdatePrompt = false
+                    updateRules()
+                    requestVpn()
+                }) { Text("更新并开启") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showUpdatePrompt = false
+                    requestVpn()
+                }) { Text("跳过后开启") }
+            }
+        )
     }
 
     if (showAppPicker) {
@@ -747,6 +842,50 @@ private fun HeroMetric(label: String, value: String, modifier: Modifier = Modifi
 }
 
 /** 无边框输入行，与设置页字段风格一致。 */
+/** 多行输入，用于自定义域名列表。 */
+@Composable
+private fun PlainTextArea(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textSecondary
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+                .clip(shape)
+                .background(palette.glassStrong, shape)
+                .border(1.dp, palette.stroke, shape)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textTertiary
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary),
+                cursorBrush = SolidColor(palette.mint),
+                modifier = Modifier.fillMaxWidth().height(76.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun PlainField(label: String, value: String, onValueChange: (String) -> Unit) {
     val palette = LocalAghPalette.current

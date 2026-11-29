@@ -35,6 +35,16 @@ class ClientPrefs(context: Context) {
         get() = prefs.getBoolean("auto_start", true)
         set(value) = prefs.edit().putBoolean("auto_start", value).apply()
 
+    /** 用户自定义放行域名，换行/逗号/空格分隔，优先级高于订阅规则 */
+    var customAllow: String
+        get() = prefs.getString("custom_allow", "") ?: ""
+        set(value) = prefs.edit().putString("custom_allow", value).apply()
+
+    /** 用户自定义拦截域名，格式同上 */
+    var customBlock: String
+        get() = prefs.getString("custom_block", "") ?: ""
+        set(value) = prefs.edit().putString("custom_block", value).apply()
+
     /** all / allow / deny */
     var splitMode: String
         get() {
