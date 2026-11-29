@@ -153,6 +153,7 @@ fun GroupRow(
     valueColor: Color = Color.Unspecified,
     hint: String? = null,
     divider: Boolean = true,
+    compact: Boolean = false,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
@@ -163,8 +164,8 @@ fun GroupRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-                .heightIn(min = AghDimens.rowMinHeight)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = if (compact) 44.dp else AghDimens.rowMinHeight)
+                .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {

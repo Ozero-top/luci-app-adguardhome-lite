@@ -429,6 +429,7 @@ private fun ToggleRow(
         label = label,
         hint = hint,
         divider = divider,
+        compact = true,
         trailing = {
             Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
         }
