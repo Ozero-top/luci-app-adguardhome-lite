@@ -1,6 +1,7 @@
 package top.ozero.aghmanage.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -168,7 +169,13 @@ val LocalAghPalette = staticCompositionLocalOf { DarkPalette }
 @Composable
 fun AghTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    CompositionLocalProvider(LocalAghPalette provides if (dark) DarkPalette else LightPalette) {
+    val palette = if (dark) DarkPalette else LightPalette
+    CompositionLocalProvider(
+        LocalAghPalette provides palette,
+        // 玻璃面是普通 Column，没有 Surface 提供内容色，未显式指定颜色的 Text 会退回
+        // Color.Black；这里统一注入，保证默认文字跟随主题
+        LocalContentColor provides palette.textPrimary
+    ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
             typography = AghTypography,
