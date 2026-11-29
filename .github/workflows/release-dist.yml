@@ -24,6 +24,12 @@ jobs:
             echo "TAG=$TAG" >> "$GITHUB_ENV"
           fi
           mkdir -p assets
+          # publish 事件可能先于资产上传触发，先等资产就绪再下载
+          n=0
+          while [ "$(gh release view "$TAG" --json assets -q '.assets | length')" = "0" ] && [ "$n" -lt 30 ]; do
+            n=$((n + 1))
+            sleep 2
+          done
           gh release download "$TAG" -D assets --clobber
           rm -f assets/AGHTools*.apk assets/*.zip
 
