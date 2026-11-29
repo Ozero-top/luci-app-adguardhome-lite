@@ -39,7 +39,13 @@ data class AghPalette(
     val blue: Color,
     val amber: Color,
     val red: Color,
-    val ringTrack: Color
+    val ringTrack: Color,
+    /** 页面顶部的两团柔光，对应预览稿的 bg-glow。 */
+    val glowMint: Color,
+    val glowBlue: Color,
+    /** 悬浮导航底色：比卡片更实，避免内容透上来。 */
+    val bar: Color,
+    val barBorder: Color
 )
 
 private val DarkPalette = AghPalette(
@@ -60,7 +66,11 @@ private val DarkPalette = AghPalette(
     blue = Color(0xFF7DB4FF),
     amber = Color(0xFFFFCB63),
     red = Color(0xFFFF8B8B),
-    ringTrack = Color(0x1FFFFFFF)
+    ringTrack = Color(0x1FFFFFFF),
+    glowMint = Color(0x212FE3A1),
+    glowBlue = Color(0x1A5A8CFF),
+    bar = Color(0xC722272E),
+    barBorder = Color(0x29FFFFFF)
 )
 
 private val LightPalette = AghPalette(
@@ -81,7 +91,11 @@ private val LightPalette = AghPalette(
     blue = Color(0xFF2B6FE0),
     amber = Color(0xFFA86A00),
     red = Color(0xFFC33A34),
-    ringTrack = Color(0x1A000000)
+    ringTrack = Color(0x1A000000),
+    glowMint = Color(0x290FAE7B),
+    glowBlue = Color(0x1F2B6FE0),
+    bar = Color(0xA8FFFFFF),
+    barBorder = Color(0xE6FFFFFF)
 )
 
 private val DarkColors = darkColorScheme(

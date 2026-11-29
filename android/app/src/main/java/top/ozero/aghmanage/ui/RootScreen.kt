@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import top.ozero.aghmanage.data.AghClient
@@ -55,8 +56,8 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 10.dp)
             .clip(shape)
-            .background(palette.glassStrong, shape)
-            .border(1.dp, palette.strokeStrong, shape)
+            .background(palette.bar, shape)
+            .border(1.dp, palette.barBorder, shape)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -68,7 +69,7 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(itemShape)
-                    .then(if (active) Modifier.background(palette.glassSolid, itemShape) else Modifier)
+                    .then(if (active) Modifier.background(palette.mintSoft, itemShape) else Modifier)
                     .clickable { onSelect(i) }
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,7 +84,7 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
                 Text(
                     text = tab.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (active) palette.textPrimary else palette.textSecondary
+                    color = if (active) palette.mint else palette.textSecondary
                 )
             }
         }
@@ -93,15 +94,14 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
 @Composable
 fun RootScreen(client: AghClient, onLogout: () -> Unit) {
     var index by remember { mutableStateOf(0) }
-    val palette = LocalAghPalette.current
 
     Scaffold(
-        containerColor = palette.background,
+        containerColor = Color.Transparent,
         bottomBar = {
             Box(Modifier.systemBarsPadding()) { GlassTabBar(index) { index = it } }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().aghBackground().padding(padding)) {
             when (index) {
                 0 -> OverviewScreen(client, onLogout)
                 1 -> LogsScreen(client)

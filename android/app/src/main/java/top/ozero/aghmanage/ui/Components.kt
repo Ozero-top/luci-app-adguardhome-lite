@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,6 +70,32 @@ class PendingAction(
 )
 
 /** 玻璃面容器：半透明底 + 细描边 + 顶部内高光，对应预览里的卡片质感。 */
+/** 页面底色：纯色 + 左上薄荷、右上蓝色两团柔光，对应预览稿的 bg-glow。 */
+@Composable
+fun Modifier.aghBackground(): Modifier {
+    val palette = LocalAghPalette.current
+    return drawBehind {
+        drawRect(palette.background)
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(palette.glowMint, Color.Transparent),
+                center = Offset(w * 0.12f, -h * 0.08f),
+                radius = w * 0.95f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(palette.glowBlue, Color.Transparent),
+                center = Offset(w * 0.88f, h * 0.04f),
+                radius = w * 0.85f
+            )
+        )
+    }
+}
+
+/** 玻璃面：半透明底 + 1dp 描边 + 顶部 1dp 内高光，替代真实模糊。 */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,

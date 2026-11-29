@@ -1,6 +1,8 @@
 package top.ozero.aghmanage.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,8 +37,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -175,6 +185,7 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
             SectionCard { Text("正在连接路由器…", style = MaterialTheme.typography.bodyMedium) }
         } else {
             HeroPanel(s)
+            StatGrid(s)
 
             GroupCard("运行状态") {
                 GroupRow(
@@ -227,27 +238,49 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
             Column {
                 GroupLabel("快捷操作")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = {
-                            if (s.running) {
-                                pending = PendingAction(
-                                    title = "停止服务",
-                                    text = "停止后全屋 DNS 过滤会立即失效，确定继续？",
-                                    confirmLabel = "停止",
-                                    destructive = true
-                                ) { perform("已停止服务") { client.serviceAction("stop") } }
-                            } else {
-                                perform("已提交启动请求") { client.serviceAction("start") }
-                            }
-                        },
-                        enabled = !busy,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
+                    QuickAction(
+                        label = if (s.running) "停止服务" else "启动服务",
+                        icon = Icons.Filled.PlayArrow,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy
                     ) {
-                        Text(if (s.running) "停止服务" else "启动服务")
+                        if (s.running) {
+                            pending = PendingAction(
+                                title = "停止服务",
+                                text = "停止后全屋 DNS 过滤会立即失效，确定继续？",
+                                confirmLabel = "停止",
+                                destructive = true
+                            ) { perform("已停止服务") { client.serviceAction("stop") } }
+                        } else {
+                            perform("已提交启动请求") { client.serviceAction("start") }
+                        }
                     }
+                    QuickAction(
+                        label = "清空统计",
+                        icon = Icons.Filled.Delete,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy
+                    ) {
+                        pending = PendingAction(
+                            title = "清空统计",
+                            text = "将清空查询总数、拦截数与排行数据，无法撤销。",
+                            confirmLabel = "清空",
+                            destructive = true
+                        ) { perform("统计已清空") { client.clearStats() } }
+                    }
+                    QuickAction(
+                        label = "自检",
+                        icon = Icons.Filled.CheckCircle,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy
+                    ) {
+                        perform(null) {
+                            selfTest = withContext(Dispatchers.IO) { client.runSelfTest() }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = {
                             pending = PendingAction(
@@ -264,39 +297,15 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
                     ) {
                         Text("重启服务")
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = {
-                            pending = PendingAction(
-                                title = "清空统计",
-                                text = "将清空查询总数、拦截数与排行数据，无法撤销。",
-                                confirmLabel = "清空",
-                                destructive = true
-                            ) { perform("统计已清空") { client.clearStats() } }
-                        },
+                        onClick = { showChannel = true },
                         enabled = !busy,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp)
                     ) {
-                        Text("清空统计")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            perform(null) {
-                                selfTest = withContext(Dispatchers.IO) { client.runSelfTest() }
-                            }
-                        },
-                        enabled = !busy,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                    ) {
-                        Text("运行自检")
+                        Text("切换内核")
                     }
                 }
             }
@@ -433,10 +442,98 @@ private fun HeroPanel(s: DashboardStatus) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HeroStat("查询总数", formatNumber(s.queries), Modifier.weight(1f))
-                HeroStat("已拦截", formatNumber(s.blocked), Modifier.weight(1f))
                 HeroStat("平均耗时", String.format("%.0f ms", s.avgMs * 1000), Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** 预览稿里的两格统计：已拦截与内核版本。 */
+@Composable
+private fun StatGrid(s: DashboardStatus) {
+    val palette = LocalAghPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        StatCard(
+            label = "已拦截",
+            value = formatNumber(s.blocked),
+            sub = "占比 ${String.format("%.1f%%", s.blockedPercent)}",
+            modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            label = "内核",
+            value = s.coreVersion.ifEmpty { "未安装" },
+            sub = channelLabel(s.channel) + if (s.coreUpdate) " · 可更新" else "",
+            valueColor = if (s.coreUpdate) palette.amber else palette.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun StatCard(
+    label: String,
+    value: String,
+    sub: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = Color.Unspecified
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(palette.glass, shape)
+            .border(1.dp, palette.stroke, shape)
+            .padding(horizontal = 14.dp, vertical = 13.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            color = if (valueColor == Color.Unspecified) palette.textPrimary else valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(sub, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+    }
+}
+
+/** 图标式快捷操作，对应预览稿的 qa 方块。 */
+@Composable
+private fun QuickAction(
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(palette.glass, shape)
+            .border(1.dp, palette.stroke, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 13.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(19.dp),
+            tint = palette.mint
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textPrimary
+        )
     }
 }
 
