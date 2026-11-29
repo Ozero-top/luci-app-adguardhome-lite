@@ -107,7 +107,7 @@ fun RootScreen(client: AghClient, onLogout: () -> Unit) {
                 1 -> LogsScreen(client)
                 2 -> RulesScreen(client)
                 3 -> SettingsScreen(client)
-                else -> MoreScreen(client)
+                else -> MoreScreen(client, onLogout)
             }
         }
     }

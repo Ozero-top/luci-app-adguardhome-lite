@@ -528,6 +528,78 @@ fun StatusPill(text: String, ok: Boolean) {
     Pill(text, if (ok) PillTone.Ok else PillTone.Bad)
 }
 
+/** 行尾箭头，对应预览稿的 row__chev。 */
+@Composable
+fun Chevron() {
+    Text(
+        text = "›",
+        fontSize = 17.sp,
+        color = LocalAghPalette.current.textTertiary
+    )
+}
+
+/** 主按钮：薄荷渐变 + 深色文字，对应预览稿的 btn--primary。 */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = if (compact) 40.dp else 50.dp)
+            .clip(shape)
+            .background(
+                brush = Brush.linearGradient(listOf(Color(0xFF46F2B6), Color(0xFF14C184))),
+                shape = shape
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFF03221A).copy(alpha = if (enabled) 1f else 0.5f)
+        )
+    }
+}
+
+/** 次按钮：玻璃底 + 强描边，对应预览稿的 btn--ghost。 */
+@Composable
+fun GhostButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = if (compact) 40.dp else 50.dp)
+            .clip(shape)
+            .background(palette.glassStrong, shape)
+            .border(1.dp, palette.strokeStrong, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.textPrimary.copy(alpha = if (enabled) 1f else 0.45f)
+        )
+    }
+}
+
 fun dnsModeLabel(mode: String): String = when (mode) {
     "takeover" -> "接管 53 端口"
     "passwall" -> "PassWall 前置"

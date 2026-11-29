@@ -1,23 +1,24 @@
 package top.ozero.aghmanage.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,9 +28,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +48,7 @@ import top.ozero.aghmanage.data.LegacyScan
 import top.ozero.aghmanage.data.ProgressInfo
 
 @Composable
-fun MoreScreen(client: AghClient) {
+fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
     var status by remember { mutableStateOf<DashboardStatus?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -60,6 +65,7 @@ fun MoreScreen(client: AghClient) {
     var legacy by remember { mutableStateOf<LegacyScan?>(null) }
     var legacyNote by remember { mutableStateOf<String?>(null) }
 
+    var showPassword by remember { mutableStateOf(false) }
     var newPass by remember { mutableStateOf("") }
     var confirmPass by remember { mutableStateOf("") }
 
@@ -153,6 +159,9 @@ fun MoreScreen(client: AghClient) {
     }
 
     val s = status
+    val coreInstalled = s?.coreInstalled == true
+    val coreUpdate = coreInstalled && s?.coreLatest?.isNotEmpty() == true &&
+        s.coreLatest != s.coreVersion
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -163,7 +172,9 @@ fun MoreScreen(client: AghClient) {
             ScreenTitle(
                 title = "更多",
                 subtitle = "内核、插件与维护",
-                trailing = { TextButton(onClick = { refreshKey++ }) { Text("刷新") } }
+                trailing = {
+                    if (busy) Pill("处理中", PillTone.Warn) else Pill("已连接", PillTone.Ok)
+                }
             )
         }
         if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -171,278 +182,379 @@ fun MoreScreen(client: AghClient) {
         item { NoticeText(message, error = messageIsError) }
 
         item {
-            SectionCard("内核") {
-                InfoRow("已安装", if (s?.coreInstalled == true) "是" else "否")
-                InfoRow("当前版本", s?.coreVersion?.ifEmpty { "未安装" } ?: "-")
-                InfoRow("最新版本", s?.coreLatest?.ifEmpty { "未知" } ?: "未知")
-                if (s != null && s.updateRunning) {
-                    Text(
-                        text = "内核更新任务运行中…",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Button(
+            VersionCard(
+                status = s,
+                onAction = {
+                    pending = PendingAction(
+                        title = if (coreInstalled) "更新内核" else "安装内核",
+                        text = "将从网络下载 AdGuard Home 内核，过程中会短暂中断 DNS 服务。确定继续？",
+                        confirmLabel = "开始"
+                    ) {
+                        perform("已启动内核任务") { client.installCore() }
+                        watchCore = true
+                    }
+                },
+                onLogs = { refreshKey++ }
+            )
+        }
+        coreProgress?.let { info ->
+            item { ProgressCard("内核任务日志", info) }
+        }
+
+        item {
+            GroupCard("插件") {
+                GroupRow("当前版本", s?.pluginVersion?.ifEmpty { "未知" } ?: "-")
+                GroupRow(
+                    label = "最新版本",
+                    value = s?.pluginLatest?.ifEmpty { "未知" }?.let { versionLabel(it) } ?: "-",
+                    valueColor = if (s?.pluginUpdate == true) LocalAghPalette.current.mint else androidx.compose.ui.graphics.Color.Unspecified
+                )
+                GroupRow(
+                    label = "检查更新",
+                    hint = if (s?.pluginUpdate == true) "有新版本可更新" else null,
                     onClick = {
-                        pending = PendingAction(
-                            title = if (s?.coreInstalled == true) "更新内核" else "安装内核",
-                            text = "将从网络下载 AdGuard Home 内核，过程中会短暂中断 DNS 服务。确定继续？",
-                            confirmLabel = "开始"
-                        ) {
-                            perform("已启动内核任务") { client.installCore() }
-                            watchCore = true
+                        perform(null) {
+                            val result = client.pluginCheck()
+                            var current = result.current
+                            var latest = result.latest
+                            var update = result.update
+                            var tries = 0
+                            while (latest.isEmpty() && tries < 10) {
+                                delay(2000)
+                                val st = client.fetchStatus()
+                                current = st.pluginVersion
+                                latest = st.pluginLatest
+                                update = st.pluginUpdate
+                                tries++
+                            }
+                            message = when {
+                                latest.isNotEmpty() && update ->
+                                    "发现新版本 ${versionLabel(latest)}"
+                                latest.isNotEmpty() ->
+                                    "已是最新版本 ${versionLabel(current.ifEmpty { latest })}"
+                                else ->
+                                    "检查已发起，暂未获取到最新版本，请稍后查看"
+                            }
                         }
                     },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (s?.coreInstalled == true) "安装 / 更新内核" else "安装内核")
-                }
-                coreProgress?.let { info ->
-                    ProgressCard("内核任务日志", info)
-                }
-            }
-        }
-
-        item {
-            SectionCard("插件") {
-                InfoRow("当前版本", s?.pluginVersion?.ifEmpty { "未知" } ?: "-")
-                InfoRow("最新版本", s?.pluginLatest?.ifEmpty { "未知" } ?: "未知")
-                if (s != null && s.pluginUpdate) {
-                    Text(
-                        text = "有新版本可更新",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            perform(null) {
-                                val result = client.pluginCheck()
-                                var current = result.current
-                                var latest = result.latest
-                                var update = result.update
-                                var tries = 0
-                                while (latest.isEmpty() && tries < 10) {
-                                    delay(2000)
-                                    val st = client.fetchStatus()
-                                    current = st.pluginVersion
-                                    latest = st.pluginLatest
-                                    update = st.pluginUpdate
-                                    tries++
-                                }
-                                message = when {
-                                    latest.isNotEmpty() && update ->
-                                        "发现新版本 ${versionLabel(latest)}"
-                                    latest.isNotEmpty() ->
-                                        "已是最新版本 ${versionLabel(current.ifEmpty { latest })}"
-                                    else ->
-                                        "检查已发起，暂未获取到最新版本，请稍后查看"
-                                }
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("检查更新")
-                    }
-                    Button(
-                        onClick = {
-                            val latest = s?.pluginLatest.orEmpty()
-                            pending = PendingAction(
-                                title = "更新插件",
-                                text = "将更新到 v$latest，更新过程中管理页面可能短暂不可用。确定继续？",
-                                confirmLabel = "更新"
-                            ) {
-                                perform("已启动插件更新") {
-                                    client.pluginUpdate(latest, force = false, channel = "cn", method = "source")
-                                }
-                                watchPlugin = true
-                            }
-                        },
-                        enabled = !busy && !s?.pluginLatest.isNullOrEmpty() && s?.pluginUpdate == true,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("更新插件")
-                    }
-                }
-                pluginProgress?.let { info ->
-                    ProgressCard("插件任务日志", info)
-                }
-            }
-        }
-
-        item {
-            SectionCard("管理面板密码") {
-                Text(
-                    text = "修改的是 AdGuard Home 面板的管理密码，不影响手机连接路由器使用的 LuCI 账号。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    trailing = { Chevron() }
                 )
-                OutlinedTextField(
-                    value = newPass,
-                    onValueChange = { newPass = it },
-                    label = { Text("新密码（至少 8 位）") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = confirmPass,
-                    onValueChange = { confirmPass = it },
-                    label = { Text("确认新密码") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
+                GroupRow(
+                    label = "更新插件",
+                    hint = "更新过程中管理页面可能短暂不可用",
+                    divider = false,
                     onClick = {
-                        val pass = newPass
-                        if (pass.length < 8) {
-                            message = "新密码至少需要 8 个字符"
-                            messageIsError = true
-                            return@Button
+                        val latest = s?.pluginLatest.orEmpty()
+                        pending = PendingAction(
+                            title = "更新插件",
+                            text = "将更新到 v$latest，更新过程中管理页面可能短暂不可用。确定继续？",
+                            confirmLabel = "更新"
+                        ) {
+                            perform("已启动插件更新") {
+                                client.pluginUpdate(latest, force = false, channel = "cn", method = "source")
+                            }
+                            watchPlugin = true
                         }
-                        if (pass != confirmPass) {
-                            message = "两次输入的密码不一致"
-                            messageIsError = true
-                            return@Button
+                    },
+                    trailing = { Chevron() }
+                )
+            }
+        }
+        pluginProgress?.let { info ->
+            item { ProgressCard("插件任务日志", info) }
+        }
+
+        item {
+            GroupCard("维护") {
+                GroupRow(
+                    label = "修改面板密码",
+                    hint = "只改 AdGuard Home 面板密码，不影响 LuCI 账号",
+                    onClick = {
+                        newPass = ""
+                        confirmPass = ""
+                        showPassword = true
+                    },
+                    trailing = { Chevron() }
+                )
+                GroupRow(
+                    label = "旧版残留清理",
+                    hint = "清理前自动备份到 /etc/adguardhome_lite",
+                    divider = false,
+                    onClick = {
+                        perform("扫描完成") {
+                            legacy = withContext(Dispatchers.IO) { client.scanLegacy() }
+                            legacyNote = null
                         }
+                    },
+                    trailing = { Chevron() }
+                )
+            }
+        }
+
+        item { NoticeText(legacyNote) }
+
+        legacy?.let { scan ->
+            item {
+                GroupCard("扫描结果") {
+                    if (scan.items.isEmpty()) {
+                        GroupRow("未发现旧版残留", divider = false)
+                    } else {
+                        GroupRow("发现条目", "${scan.count} 项")
+                        scan.items.forEach { item ->
+                            GroupRow(
+                                label = "${item.name}（${item.kind}）",
+                                hint = buildString {
+                                    append(item.path)
+                                    if (item.note.isNotEmpty()) append("\n").append(item.note)
+                                }
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            PrimaryButton(
+                                text = "清理残留",
+                                enabled = !busy,
+                                compact = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    pending = PendingAction(
+                                        title = "清理旧版残留",
+                                        text = "将删除扫描到的旧插件文件与旧内核，并备份到 /etc/adguardhome_lite。确定继续？",
+                                        confirmLabel = "清理",
+                                        destructive = true
+                                    ) {
+                                        perform("清理完成") {
+                                            val result = client.cleanLegacy()
+                                            legacy = null
+                                            legacyNote = "已删除 ${result.removed} 项，备份位置：${result.backup}"
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            GroupCard("关于") {
+                GroupRow("应用版本", appVersion.ifEmpty { "-" })
+                GroupRow(
+                    label = "退出登录",
+                    divider = false,
+                    onClick = {
+                        pending = PendingAction(
+                            title = "退出登录",
+                            text = "将清除本机保存的路由器凭据，需要重新输入账号密码。确定继续？",
+                            confirmLabel = "退出",
+                            destructive = true
+                        ) { onLogout() }
+                    },
+                    trailing = { Chevron() }
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "本应用包含路由器插件管理与手机端过滤。手机端过滤只接管 DNS，可在登录页进入后开启或暂停。",
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalAghPalette.current.textSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+    }
+
+    if (showPassword) {
+        PasswordDialog(
+            newPass = newPass,
+            confirmPass = confirmPass,
+            onNewPass = { newPass = it },
+            onConfirmPass = { confirmPass = it },
+            onDismiss = { showPassword = false },
+            onConfirm = {
+                val pass = newPass
+                when {
+                    pass.length < 8 -> {
+                        message = "新密码至少需要 8 个字符"
+                        messageIsError = true
+                    }
+                    pass != confirmPass -> {
+                        message = "两次输入的密码不一致"
+                        messageIsError = true
+                    }
+                    else -> {
+                        showPassword = false
                         pending = PendingAction(
                             title = "修改面板密码",
                             text = "修改后需要使用新密码登录 AdGuard Home 面板。确定继续？",
                             confirmLabel = "修改"
                         ) {
                             perform("面板密码已更新") { client.changePassword(pass) }
-                            newPass = ""
-                            confirmPass = ""
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("修改密码")
-                }
-            }
-        }
-
-        item {
-            SectionCard("旧版残留") {
-                Text(
-                    text = "扫描旧版 AdGuard Home 插件留下的文件与内核，清理前会自动备份。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                legacyNote?.let { NoticeText(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            perform("扫描完成") {
-                                legacy = withContext(Dispatchers.IO) { client.scanLegacy() }
-                                legacyNote = null
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("扫描")
-                    }
-                    Button(
-                        onClick = {
-                            pending = PendingAction(
-                                title = "清理旧版残留",
-                                text = "将删除扫描到的旧插件文件与旧内核，并备份到 /etc/adguardhome_lite。确定继续？",
-                                confirmLabel = "清理",
-                                destructive = true
-                            ) {
-                                perform("清理完成") {
-                                    val result = client.cleanLegacy()
-                                    legacy = null
-                                    legacyNote = "已删除 ${result.removed} 项，备份位置：${result.backup}"
-                                }
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("清理")
-                    }
-                }
-                legacy?.let { scan ->
-                    if (scan.items.isEmpty()) {
-                        Text(
-                            text = "未发现旧版残留",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            text = "发现 ${scan.count} 项：",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        scan.items.forEach { item ->
-                            Column {
-                                Text(
-                                    text = "${item.name}（${item.kind}）",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Text(
-                                    text = item.path,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (item.note.isNotEmpty()) {
-                                    Text(
-                                        text = item.note,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
                         }
                     }
                 }
             }
-        }
-
-        item {
-            SectionCard("关于") {
-                InfoRow("应用版本", appVersion.ifEmpty { "-" })
-                Text(
-                    text = "本应用包含路由器插件管理与手机端过滤。手机端过滤只接管 DNS，可在登录页进入手机端过滤后开启或暂停。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        )
     }
 
     pending?.let { p -> ConfirmDialog(p) { pending = null } }
 }
 
+/** 版本卡：内核当前版本 + 目标版本 + 主次操作，对应预览稿的 Version Card。 */
 @Composable
-private fun ProgressCard(title: String, info: ProgressInfo) {
-    Text(
-        text = title + if (info.running) " · 进行中" else " · 已结束",
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalAghPalette.current.textSecondary
-    )
-    GlassSurface(Modifier.fillMaxWidth().height(200.dp)) {
-        SelectionContainer {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(10.dp)
+private fun VersionCard(
+    status: DashboardStatus?,
+    onAction: () -> Unit,
+    onLogs: () -> Unit
+) {
+    val palette = LocalAghPalette.current
+    val installed = status?.coreInstalled == true
+    val current = status?.coreVersion?.ifEmpty { "未安装" } ?: "读取中…"
+    val latest = status?.coreLatest.orEmpty()
+    val hasUpdate = installed && latest.isNotEmpty() && latest != status?.coreVersion
+
+    GlassSurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = info.log.ifEmpty { "暂无日志" },
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    color = LocalAghPalette.current.textSecondary
+                    text = "内核版本",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textSecondary,
+                    modifier = Modifier.weight(1f)
                 )
+                when {
+                    status?.updateRunning == true -> Pill("更新中", PillTone.Warn)
+                    hasUpdate -> Pill("可更新", PillTone.Warn)
+                    installed -> Pill("已安装", PillTone.Ok)
+                    status != null -> Pill("未安装", PillTone.Neutral)
+                    else -> Pill("读取中", PillTone.Neutral)
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp)
+            ) {
+                Text(
+                    text = if (current.startsWith("v")) current else "v$current",
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textPrimary
+                )
+                if (hasUpdate) {
+                    Text(
+                        text = "→ ${versionLabel(latest)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(top = 14.dp)
+            ) {
+                PrimaryButton(
+                    text = if (installed) "更新内核" else "安装内核",
+                    compact = true,
+                    modifier = Modifier.weight(1.4f),
+                    onClick = onAction
+                )
+                GhostButton(
+                    text = "日志",
+                    compact = true,
+                    modifier = Modifier.weight(1f),
+                    onClick = onLogs
+                )
+            }
+        }
+    }
+}
+
+/** 面板密码修改弹层：两个密码框 + 校验提示。 */
+@Composable
+private fun PasswordDialog(
+    newPass: String,
+    confirmPass: String,
+    onNewPass: (String) -> Unit,
+    onConfirmPass: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("修改面板密码") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PasswordField("新密码（至少 8 位）", newPass, onNewPass)
+                PasswordField("确认新密码", confirmPass, onConfirmPass)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text("修改") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        }
+    )
+}
+
+@Composable
+private fun PasswordField(label: String, value: String, onValueChange: (String) -> Unit) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.glassStrong, shape)
+            .border(1.dp, palette.stroke, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textSecondary
+        )
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary),
+            cursorBrush = SolidColor(palette.mint),
+            modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProgressCard(title: String, info: ProgressInfo) {
+    Column(Modifier.fillMaxWidth()) {
+        GroupLabel(title + if (info.running) " · 进行中" else " · 已结束")
+        GlassSurface(Modifier.fillMaxWidth().height(200.dp)) {
+            SelectionContainer {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = info.log.ifEmpty { "暂无日志" },
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        color = LocalAghPalette.current.textSecondary
+                    )
+                }
             }
         }
     }

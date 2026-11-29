@@ -174,7 +174,7 @@ object AghDimens {
     val cardRadius = 18.dp
     val heroRadius = 26.dp
     val rowMinHeight = 50.dp
-    val gutter = 16.dp
+    val gutter = 20.dp
     val groupGap = 22.dp
 }
 

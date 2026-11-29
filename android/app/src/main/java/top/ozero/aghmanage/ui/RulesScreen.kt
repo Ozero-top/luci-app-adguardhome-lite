@@ -1,5 +1,7 @@
 package top.ozero.aghmanage.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,16 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,8 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,8 +53,10 @@ fun RulesScreen(client: AghClient) {
     var addName by remember { mutableStateOf("") }
     var addUrl by remember { mutableStateOf("") }
     var addWhitelist by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
     var rulesText by remember { mutableStateOf("") }
     var rulesInitialized by remember { mutableStateOf(false) }
+    var tier by remember { mutableStateOf("1024") }
     val scope = rememberCoroutineScope()
     val feedback = rememberFeedback()
 
@@ -105,118 +108,124 @@ fun RulesScreen(client: AghClient) {
     ) {
         item {
             ScreenTitle(
-                title = "过滤规则",
+                title = "规则",
                 subtitle = current?.let { "订阅 ${it.filters.size} 个 · 自定义 ${it.userRules.size} 条" }
                     ?: "读取中…",
-                trailing = { TextButton(onClick = { reloadKey++ }) { Text("刷新") } }
+                trailing = {
+                    if (busy) Pill("同步中", PillTone.Warn)
+                    else if (current?.filteringEnabled == true) Pill("已生效", PillTone.Ok)
+                    else Pill("已暂停", PillTone.Neutral)
+                }
             )
         }
-        if (busy) {
-            item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        }
+        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         item { NoticeText(loadError, error = true) }
         item { NoticeText(message, error = messageIsError) }
 
         if (current == null) {
-            item { SectionCard { Text("正在读取过滤规则…", style = MaterialTheme.typography.bodyMedium) } }
+            item {
+                GroupCard {
+                    GroupRow("正在读取过滤规则…", divider = false)
+                }
+            }
         } else {
             val adult = current.adultFilter()
             val adultOn = adult?.enabled == true
+
             item {
-                SectionCard("功能开关") {
-                    FeatureRow("过滤总开关", current.filteringEnabled, !busy) { on ->
-                        perform("已更新") {
-                            client.filterAction(feature("filtering", on))
-                        }
+                GroupCard {
+                    ToggleRow("过滤总开关", current.filteringEnabled, !busy) { on ->
+                        perform("已更新") { client.filterAction(feature("filtering", on)) }
                     }
-                    FeatureRow("安全搜索", current.safeSearch, !busy) { on ->
-                        perform("已更新") {
-                            client.filterAction(feature("safesearch", on))
-                        }
+                    ToggleRow("安全搜索", current.safeSearch, !busy) { on ->
+                        perform("已更新") { client.filterAction(feature("safesearch", on)) }
                     }
-                    FeatureRow("家长控制", current.parental, !busy) { on ->
+                    ToggleRow("家长控制", current.parental, !busy) { on ->
                         perform("已更新") {
-                            if (on && adultOn) {
-                                adult?.let { removeAdultFilter(client, it) }
-                            }
+                            if (on && adultOn) adult?.let { removeAdultFilter(client, it) }
                             client.filterAction(feature("parental", on))
                         }
                     }
-                    FeatureRow("成人内容", adultOn, !busy) { on ->
+                    ToggleRow("成人内容", adultOn, !busy, hint = "与家长控制互斥") { on ->
                         perform("已更新") {
                             if (on && current.parental) {
                                 client.filterAction(feature("parental", false))
                             }
-                            if (on) {
-                                enableAdultFilter(client, adult)
-                            } else {
-                                adult?.let { removeAdultFilter(client, it) }
-                            }
+                            if (on) enableAdultFilter(client, adult) else adult?.let { removeAdultFilter(client, it) }
                         }
                     }
-                    Text(
-                        text = "「成人内容」与「家长控制」互斥，开启一个会自动关闭另一个。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAghPalette.current.textSecondary
-                    )
-                    FeatureRow("安全浏览", current.safeBrowsing, !busy) { on ->
-                        perform("已更新") {
-                            client.filterAction(feature("safebrowsing", on))
-                        }
+                    ToggleRow("安全浏览", current.safeBrowsing, !busy, divider = false) { on ->
+                        perform("已更新") { client.filterAction(feature("safebrowsing", on)) }
                     }
                 }
             }
 
             item {
-                SectionCard("预置规则档位") {
-                    Text(
-                        text = "按路由器内存选择内置规则组合，切换会自动添加 / 移除对应列表。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAghPalette.current.textSecondary
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("512" to "512 MB", "1024" to "1 GB", "2048" to "2 GB").forEach { (tier, label) ->
-                            OutlinedButton(
-                                onClick = {
+                Column {
+                    GroupLabel("预置规则档位")
+                    GlassSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp)) {
+                            SegmentedControl(
+                                options = listOf(
+                                    "512" to "512 MB",
+                                    "1024" to "1 GB",
+                                    "2048" to "2 GB"
+                                ),
+                                selected = tier,
+                                onSelect = { picked ->
+                                    if (picked == tier) return@SegmentedControl
+                                    val label = when (picked) {
+                                        "512" -> "512 MB"
+                                        "1024" -> "1 GB"
+                                        else -> "2 GB"
+                                    }
                                     pending = PendingAction(
                                         title = "切换预置档位",
                                         text = "将应用 $label 内存档的规则列表，并移除其它档位的内置列表。确定继续？",
                                         confirmLabel = "应用"
                                     ) {
                                         perform("档位已切换") {
-                                            client.filterAction(mapOf("action" to "trim", "tier" to tier))
+                                            client.filterAction(mapOf("action" to "trim", "tier" to picked))
                                         }
                                     }
                                 },
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(label)
-                            }
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = "切换会自动添加 / 移除对应档位的内置列表。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalAghPalette.current.textSecondary,
+                                modifier = Modifier.padding(top = 9.dp)
+                            )
                         }
                     }
                 }
             }
 
             item {
-                SectionCard("预置下载源") {
-                    ChoiceChips(
-                        label = "规则列表下载源",
-                        options = listOf(
-                            "jsdelivr" to "jsDelivr",
-                            "github" to "GitHub 直连",
-                            "custom" to "自建备用"
-                        ),
-                        selected = current.presetSource
-                    ) { source ->
-                        if (source != current.presetSource) {
-                            pending = PendingAction(
-                                title = "切换下载源",
-                                text = "将把已有内置列表迁移到新下载源并重新下载，确定继续？",
-                                confirmLabel = "切换"
-                            ) {
-                                perform("下载源已切换") {
-                                    client.filterAction(mapOf("action" to "preset_source", "source" to source))
+                Column {
+                    GroupLabel("下载源")
+                    GlassSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp)) {
+                            ChoiceChips(
+                                label = "规则列表下载源",
+                                options = listOf(
+                                    "jsdelivr" to "jsDelivr",
+                                    "github" to "GitHub 直连",
+                                    "custom" to "自建备用"
+                                ),
+                                selected = current.presetSource
+                            ) { source ->
+                                if (source != current.presetSource) {
+                                    pending = PendingAction(
+                                        title = "切换下载源",
+                                        text = "将把已有内置列表迁移到新下载源并重新下载，确定继续？",
+                                        confirmLabel = "切换"
+                                    ) {
+                                        perform("下载源已切换") {
+                                            client.filterAction(mapOf("action" to "preset_source", "source" to source))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -225,89 +234,64 @@ fun RulesScreen(client: AghClient) {
             }
 
             if (current.filters.isNotEmpty()) {
+                item { GroupLabel("订阅列表") }
                 item {
-                    GroupLabel("订阅列表")
-                }
-                items(current.filters, key = { "${it.whitelist}-${it.url}" }) { item ->
-                    FilterCard(
-                        item = item,
-                        enabled = !busy,
-                        onToggle = { checked ->
-                            perform("已更新订阅") {
-                                client.filterAction(mapOf(
-                                    "action" to "toggle",
-                                    "url" to item.url,
-                                    "name" to item.name,
-                                    "enabled" to if (checked) "1" else "0",
-                                    "whitelist" to if (item.whitelist) "1" else "0"
-                                ))
-                            }
-                        },
-                        onRemove = {
-                            pending = PendingAction(
-                                title = "删除订阅",
-                                text = "将删除「${item.name}」，确定继续？",
-                                confirmLabel = "删除",
-                                destructive = true
-                            ) {
-                                perform("已删除订阅") {
-                                    client.filterAction(mapOf(
-                                        "action" to "remove",
-                                        "url" to item.url,
-                                        "whitelist" to if (item.whitelist) "1" else "0"
-                                    ))
+                    GroupCard {
+                        current.filters.forEachIndexed { index, item ->
+                            GroupRow(
+                                label = item.name.ifEmpty { item.url },
+                                hint = "${sourceLabel(item.url)} · ${formatNumber(item.rulesCount)} 条",
+                                divider = index != current.filters.lastIndex,
+                                trailing = {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (item.whitelist) Pill("白名单", PillTone.Ok)
+                                        Switch(
+                                            checked = item.enabled,
+                                            enabled = !busy,
+                                            onCheckedChange = { checked ->
+                                                perform("已更新订阅") {
+                                                    client.filterAction(
+                                                        mapOf(
+                                                            "action" to "toggle",
+                                                            "url" to item.url,
+                                                            "name" to item.name,
+                                                            "enabled" to if (checked) "1" else "0",
+                                                            "whitelist" to if (item.whitelist) "1" else "0"
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
-                            }
+                            )
                         }
-                    )
-                }
-            }
-
-            item {
-                SectionCard("添加订阅") {
-                    OutlinedButton(
-                        onClick = { showAdd = true },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("添加规则订阅")
                     }
                 }
             }
 
             item {
-                SectionCard("自定义规则") {
-                    Text(
-                        text = "每行一条，支持 AdGuard Home 过滤语法。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalAghPalette.current.textSecondary
-                    )
-                    OutlinedTextField(
-                        value = rulesText,
-                        onValueChange = { rulesText = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 6,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        )
-                    )
-                    Button(
-                        onClick = {
-                            pending = PendingAction(
-                                title = "保存自定义规则",
-                                text = "将用当前编辑框内容覆盖 AdGuard Home 的自定义规则列表。确定继续？",
-                                confirmLabel = "保存"
-                            ) {
-                                perform("自定义规则已保存") {
-                                    client.filterAction(mapOf("action" to "rules", "rules" to rulesText))
-                                }
-                            }
-                        },
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    GhostButton(
+                        text = "添加订阅",
+                        compact = true,
                         enabled = !busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("保存自定义规则")
-                    }
+                        modifier = Modifier.weight(1f),
+                        onClick = { showAdd = true }
+                    )
+                    GhostButton(
+                        text = "自定义规则",
+                        compact = true,
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                        onClick = { showRules = true }
+                    )
                 }
             }
         }
@@ -320,22 +304,9 @@ fun RulesScreen(client: AghClient) {
             onDismissRequest = { showAdd = false },
             title = { Text("添加订阅") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = addName,
-                        onValueChange = { addName = it },
-                        label = { Text("名称（可留空）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = addUrl,
-                        onValueChange = { addUrl = it },
-                        label = { Text("订阅地址") },
-                        placeholder = { Text("https://…") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DialogField("名称（可留空）", addName, { addName = it })
+                    DialogField("订阅地址", addUrl, { addUrl = it }, placeholder = "https://…")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("加入白名单", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.weight(1f))
@@ -355,12 +326,14 @@ fun RulesScreen(client: AghClient) {
                         addUrl = ""
                         addWhitelist = false
                         perform("已添加订阅") {
-                            client.filterAction(mapOf(
-                                "action" to "add",
-                                "url" to url,
-                                "name" to name,
-                                "whitelist" to if (whitelist) "1" else "0"
-                            ))
+                            client.filterAction(
+                                mapOf(
+                                    "action" to "add",
+                                    "url" to url,
+                                    "name" to name,
+                                    "whitelist" to if (whitelist) "1" else "0"
+                                )
+                            )
                         }
                     }
                 ) {
@@ -372,6 +345,126 @@ fun RulesScreen(client: AghClient) {
             }
         )
     }
+
+    if (showRules) {
+        val palette = LocalAghPalette.current
+        val shape = RoundedCornerShape(12.dp)
+        AlertDialog(
+            onDismissRequest = { showRules = false },
+            title = { Text("自定义规则") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "每行一条，支持 AdGuard Home 过滤语法。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary
+                    )
+                    BasicTextField(
+                        value = rulesText,
+                        onValueChange = { rulesText = it },
+                        textStyle = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.textPrimary
+                        ),
+                        cursorBrush = SolidColor(palette.mint),
+                        minLines = 8,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .clip(shape)
+                            .background(palette.glassStrong, shape)
+                            .border(1.dp, palette.stroke, shape)
+                            .padding(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        val body = rulesText
+                        showRules = false
+                        pending = PendingAction(
+                            title = "保存自定义规则",
+                            text = "将用当前编辑框内容覆盖 AdGuard Home 的自定义规则列表。确定继续？",
+                            confirmLabel = "保存"
+                        ) {
+                            perform("自定义规则已保存") {
+                                client.filterAction(mapOf("action" to "rules", "rules" to body))
+                            }
+                        }
+                    }
+                ) {
+                    Text("保存")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRules = false }) { Text("取消") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    hint: String? = null,
+    divider: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
+    GroupRow(
+        label = label,
+        hint = hint,
+        divider = divider,
+        trailing = {
+            Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        }
+    )
+}
+
+@Composable
+private fun DialogField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String? = null
+) {
+    val palette = LocalAghPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.glassStrong, shape)
+            .border(1.dp, palette.stroke, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textSecondary
+        )
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary),
+            cursorBrush = SolidColor(palette.mint),
+            decorationBox = { inner ->
+                if (value.isEmpty() && placeholder != null) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textTertiary
+                    )
+                }
+                inner()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
+        )
+    }
 }
 
 private fun feature(key: String, on: Boolean) = mapOf(
@@ -379,6 +472,12 @@ private fun feature(key: String, on: Boolean) = mapOf(
     "feature" to key,
     "value" to if (on) "1" else "0"
 )
+
+private fun sourceLabel(url: String): String = when {
+    url.contains("jsdelivr") -> "jsdelivr"
+    url.contains("githubusercontent") || url.contains("github.com") -> "GitHub"
+    else -> "自建"
+}
 
 private const val ADULT_FILTER_URL =
     "https://cdn.jsdelivr.net/gh/Ozero-top/AdguardHome-Rrules@dist/manual/nsfw.txt"
@@ -441,63 +540,4 @@ private fun enableAdultFilter(client: AghClient, existing: FilterItem?) {
             "whitelist" to "0"
         )
     )
-}
-
-@Composable
-private fun FeatureRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalAghPalette.current.textPrimary
-        )
-        Spacer(Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
-    }
-}
-
-@Composable
-private fun FilterCard(
-    item: FilterItem,
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
-    onRemove: () -> Unit
-) {
-    GlassSurface(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.name.ifEmpty { item.url },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = LocalAghPalette.current.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (item.whitelist) {
-                    Pill("白名单", PillTone.Ok)
-                }
-            }
-            Text(
-                text = item.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalAghPalette.current.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "${formatNumber(item.rulesCount)} 条规则",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalAghPalette.current.textSecondary
-                )
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onRemove, enabled = enabled) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
-                }
-                Switch(checked = item.enabled, onCheckedChange = onToggle, enabled = enabled)
-            }
-        }
-    }
 }
