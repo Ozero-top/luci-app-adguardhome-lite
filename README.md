@@ -76,7 +76,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 |---|---|
 | `luci-app-adguardhome-lite_<版本>_all.ipk` | OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 等新版 LuCI |
 | `luci-app-adguardhome-lite_<版本>-legacy_all.ipk` | OpenWrt 22.03 及更早的原生 Lua LuCI |
-| `luci-app-adguardhome-lite_<版本>.run` | 离线自解压包，内含上述两个 ipk，自动选择可用版本 |
+| `luci-app-adguardhome-lite_<版本>.run` | 离线自解压包，内含 ipk 与 apk 安装包，自动识别 opkg / apk 系统，22.03 及更早 / 23.05 / 24.10 / 25.12+（含 iStoreOS）均可安装 |
 | `luci-app-adguardhome-lite-<版本>.apk` | OpenWrt / iStoreOS 25.12+（apk 包格式），见下方 |
 | `AGHTools<版本>.apk` | Android 手机端（路由器管理 / 手机端 DNS 过滤） |
 
@@ -226,6 +226,7 @@ make package/luci-app-adguardhome-lite/compile V=s
 - **修复 25.12 系统安装**：适配 apk 包格式，提供 `.apk` 安装包，OpenWrt / iStoreOS 25.12+ 可正常安装与升级
 - **概览显示 Clash DNS 转发状态**：「当前链路」按 Clash 的「DNS 转发」实际状态显示，区分经 Clash DNS（fake-IP、分流）与走 WAN / ISP DNS
 - **使用指南补充**：Clash「DNS 转发」的链路说明，以及 Clash 停止后解析失败的排查方法
+- **离线 .run 覆盖全版本**：内含 ipk 与 apk 安装包，安装时自动识别 opkg / apk 系统，22.03 及更早 / 23.05 / 24.10 / 25.12+（含 iStoreOS）均可一键安装
 
 ### 1.3.13-7
 

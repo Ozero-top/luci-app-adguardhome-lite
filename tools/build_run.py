@@ -7,8 +7,9 @@
     python tools/build_run.py
 
 说明：
-    将 dist/ 下的 modern 与 legacy 安装包连同 install.sh 一起打包为
-    自解压脚本，适合通过 SSH 或固件离线安装功能直接执行。
+    将 dist/ 下的 modern、legacy 安装包与 apk 包连同 install.sh 一起打包为
+    自解压脚本，安装时自动识别 apk / opkg 系统，适合通过 SSH 或固件离线
+    安装功能直接执行。
 """
 
 import hashlib
@@ -40,8 +41,10 @@ def read_version():
 
 VERSION, RELEASE = read_version()
 PKG_VERSION = "%s-%s" % (VERSION, RELEASE)
+APK_VERSION = "%s-r%s" % (VERSION, RELEASE)
 MODERN = "luci-app-adguardhome-lite_%s_all.ipk" % PKG_VERSION
 LEGACY = "luci-app-adguardhome-lite_%s-legacy_all.ipk" % PKG_VERSION
+APK = "luci-app-adguardhome-lite-%s.apk" % APK_VERSION
 OUTPUT = "luci-app-adguardhome-lite_%s.run" % PKG_VERSION
 
 INSTALL_SH = """#!/bin/sh
@@ -53,24 +56,52 @@ cd "$DIR" || exit 1
 
 MODERN="{modern}"
 LEGACY="{legacy}"
+APK="{apk}"
 
 echo "=============================================="
 echo " AdGuard Home 管理中心 - 离线安装"
 echo "=============================================="
 
-if [ ! -f "$MODERN" ] || [ ! -f "$LEGACY" ]; then
-    echo "错误：安装包不完整，请重新下载 .run 文件。"
-    exit 1
+PKG_MGR=""
+if command -v apk >/dev/null 2>&1; then
+    PKG_MGR="apk"
+elif command -v opkg >/dev/null 2>&1; then
+    PKG_MGR="opkg"
 fi
 
-echo "正在更新软件源（失败不影响本地安装）..."
-opkg update >/dev/null 2>&1 || echo "警告：软件源更新失败，继续尝试本地安装。"
+installed() {{
+    case "$PKG_MGR" in
+        apk) apk info -e luci-app-adguardhome-lite >/dev/null 2>&1 ;;
+        opkg) opkg list-installed 2>/dev/null | grep -q '^luci-app-adguardhome-lite ' ;;
+        *) return 1 ;;
+    esac
+}}
 
-echo "正在安装（优先新版 LuCI 版本）..."
-if opkg install --force-reinstall "$MODERN"; then
-    echo "安装完成。"
-else
-    if opkg list-installed 2>/dev/null | grep -q '^luci-app-adguardhome-lite '; then
+if [ "$PKG_MGR" = "apk" ]; then
+    if [ ! -f "$APK" ]; then
+        echo "错误：安装包不完整，请重新下载 .run 文件。"
+        exit 1
+    fi
+    echo "检测到 apk 系统（25.12+），安装 apk 包..."
+    if apk add --allow-untrusted "$APK"; then
+        echo "安装完成。"
+    elif installed; then
+        echo "安装完成。"
+    else
+        echo "安装失败，请检查固件版本、依赖与剩余空间。"
+        exit 1
+    fi
+elif [ "$PKG_MGR" = "opkg" ]; then
+    if [ ! -f "$MODERN" ] || [ ! -f "$LEGACY" ]; then
+        echo "错误：安装包不完整，请重新下载 .run 文件。"
+        exit 1
+    fi
+    echo "正在更新软件源（失败不影响本地安装）..."
+    opkg update >/dev/null 2>&1 || echo "警告：软件源更新失败，继续尝试本地安装。"
+    echo "正在安装（优先新版 LuCI 版本）..."
+    if opkg install --force-reinstall "$MODERN"; then
+        echo "安装完成。"
+    elif opkg list-installed 2>/dev/null | grep -q '^luci-app-adguardhome-lite '; then
         echo "安装完成。"
     else
         echo "新版安装失败，尝试旧版 LuCI 兼容包..."
@@ -81,6 +112,9 @@ else
             exit 1
         fi
     fi
+else
+    echo "错误：未找到 apk / opkg，无法安装。"
+    exit 1
 fi
 
 echo ""
@@ -111,18 +145,22 @@ exit $rc
 """
 
 
-def ensure_ipks():
+def ensure_packages():
     modern = os.path.join(DIST, MODERN)
     legacy = os.path.join(DIST, "legacy", LEGACY)
+    apk = os.path.join(DIST, APK)
 
     if not os.path.isfile(modern) or not os.path.isfile(legacy):
         print("未找到安装包，先执行 tools/build_ipk.py ...")
         subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "build_ipk.py")], cwd=ROOT)
 
-    return modern, legacy
+    if not os.path.isfile(apk):
+        raise SystemExit("缺少 %s，先执行 tools/build_apk.py --sign-key <agh-apk.key>" % apk)
+
+    return modern, legacy, apk
 
 
-def build_payload(modern, legacy):
+def build_payload(modern, legacy, apk):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz", format=tarfile.GNU_FORMAT) as tar:
         def add(path, name, mode):
@@ -139,8 +177,9 @@ def build_payload(modern, legacy):
 
         add(modern, MODERN, 0o644)
         add(legacy, LEGACY, 0o644)
+        add(apk, APK, 0o644)
 
-        script = INSTALL_SH.format(modern=MODERN, legacy=LEGACY).encode("utf-8")
+        script = INSTALL_SH.format(modern=MODERN, legacy=LEGACY, apk=APK).encode("utf-8")
         info = tarfile.TarInfo("install.sh")
         info.size = len(script)
         info.mode = 0o755
@@ -168,7 +207,7 @@ def write_manifest(modern, legacy, run_path, out_dir=None):
     with open(VERSION_FILE, "r", encoding="utf-8") as f:
         tag_version = f.read().strip()
     pkgver = "%s-%s" % (VERSION, RELEASE)
-    apk_name = "luci-app-adguardhome-lite_%s_all.apk" % pkgver
+    apk_name = APK
     apk_path = os.path.join(out_dir, apk_name)
     manifest_name = "manifest-%s.txt" % tag_version
     manifest_path = os.path.join(out_dir, manifest_name)
@@ -195,8 +234,8 @@ def write_manifest(modern, legacy, run_path, out_dir=None):
 
 
 def main():
-    modern, legacy = ensure_ipks()
-    payload = build_payload(modern, legacy)
+    modern, legacy, apk = ensure_packages()
+    payload = build_payload(modern, legacy, apk)
 
     header_template = HEADER.format(output=OUTPUT, offset="0000000000")
     header_bytes = header_template.encode("utf-8")
@@ -225,7 +264,7 @@ def main():
     manifest_path, manifest_name = write_manifest(modern, legacy, out_path)
     lines.append("%s  %s" % (sha256_file(manifest_path), manifest_name))
 
-    apk_name = "luci-app-adguardhome-lite_%s-%s_all.apk" % (VERSION, RELEASE)
+    apk_name = APK
     apk_path = os.path.join(DIST, apk_name)
     if os.path.isfile(apk_path):
         lines.append("%s  %s" % (sha256_file(apk_path), apk_name))
