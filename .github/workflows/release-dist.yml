@@ -50,8 +50,8 @@ jobs:
           cd /tmp/agh-dist
           git rm -rf . >/dev/null 2>&1 || true
           cp "$GITHUB_WORKSPACE"/assets/* .
-          # dist 分支文件平铺、不含 App 包，按实际文件重建校验清单
-          ls luci-app-adguardhome-lite_* manifest-*.txt 2>/dev/null | sort | xargs -r sha256sum > SHA256SUMS
+          # dist 分支文件平铺、不含 App 包，按实际文件重建校验清单（apk 文件名用连字符，需单独匹配）
+          ls luci-app-adguardhome-lite_* luci-app-adguardhome-lite-*.apk manifest-*.txt 2>/dev/null | sort | xargs -r sha256sum > SHA256SUMS
           git add -A
           git commit -m "dist: $TAG" || exit 0
           git push origin dist
