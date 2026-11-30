@@ -1,0 +1,89 @@
+name: APK 源发布
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 要发布的 Release 标签（如 v1.3.13-7）
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-repo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: 等待 Release 资产就绪
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 20); do
+            if gh release view "$TAG" --json assets -q '.assets[].name' | grep -q '_all\.apk$'; then
+              exit 0
+            fi
+            echo "资产未就绪，15 秒后重试 ($i/20)"
+            sleep 15
+          done
+          echo "等待超时"; exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: apk-dist
+          path: site
+          fetch-depth: 0
+
+      - name: 下载 apk 资产
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "$TAG" --pattern '*_all.apk' --dir site/all --clobber
+
+      - name: 校验签名（必要时补签）并重建索引
+        env:
+          APK_SIGN_KEY: ${{ secrets.APK_SIGN_KEY }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$APK_SIGN_KEY" > "$RUNNER_TEMP/agh-apk.key"
+          chmod 600 "$RUNNER_TEMP/agh-apk.key"
+          # apk verify/mkndx 信任的是公钥，Secret 里只有私钥，把分支根目录的公钥一起放进 keys 目录
+          cp site/agh-apk.pem "$RUNNER_TEMP/"
+          docker run --rm -v "$PWD/site:/work" -v "$RUNNER_TEMP:/keys:ro" -w /work alpine:3.23 sh -c '
+            set -e
+            apk mkndx --help >/dev/null 2>&1 || { echo "容器内 apk 不支持 mkndx，需 apk-tools 3"; exit 1; }
+            for f in all/*.apk; do
+              if ! apk verify --keys-dir /keys "$f" >/dev/null 2>&1; then
+                echo "补签未签名的包：$f"
+                apk adbsign --sign-key /keys/agh-apk.key "$f"
+              fi
+            done
+            apk verify --keys-dir /keys all/*.apk
+            apk --keys-dir /keys mkndx --sign-key /keys/agh-apk.key -o all/packages.adb all/*.apk
+          '
+          rm -f "$RUNNER_TEMP/agh-apk.key"
+
+      - name: 提交回 apk-dist
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "无变更"
+          else
+            git commit -m "apk: $TAG"
+            git push origin HEAD:apk-dist
+          fi
+
+      - name: 部署到 Cloudflare Pages
+        run: npx --yes wrangler@4 pages deploy site --project-name agh --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,6 +1,9 @@
 # 构建产物仅通过 GitHub Releases 发布，不提交到仓库
 dist/
 
+# 签名私钥绝不提交（私钥放在仓库外，这里只是兜底）
+*.key
+
 # 临时文件与缓存
 .screenshots/
 __pycache__/
@@ -17,3 +20,6 @@ assets/
 
 # 官网源码与构建脚本仅本地维护，不提交仓库
 website/
+
+# apk 源部署目录（产物来自 dist/ 与 apk-dist 分支，本地仅作暂存）
+site/
