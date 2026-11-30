@@ -80,6 +80,8 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 | `luci-app-adguardhome-lite-<版本>.apk` | OpenWrt / iStoreOS 25.12+（apk 包格式），见下方 |
 | `AGHTools<版本>.apk` | Android 手机端（路由器管理 / 手机端 DNS 过滤） |
 
+> **建议**：优先用 SSH 工具或终端命令行安装，报错直观、一条命令完成；不想上传安装包时下载 `.run` 离线包，`sh /tmp/luci-app-adguardhome-lite_<版本>.run` 全版本固件通用。
+
 **LuCI 上传（推荐）**
 
 1. 打开 `http://路由器IP` → **系统 → 软件包**；
@@ -99,7 +101,26 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r8.apk
 ```
 
+> **注意**：不要用 LuCI「软件包管理器」上传安装这个 `.apk`，它执行的是不带 `--allow-untrusted` 的 `apk add`，会报 `UNTRUSTED signature`。请用上面的命令行安装，无需添加软件源或导入密钥。
+
 apk 会记住安装记录，升级时重复执行即可覆盖安装，卸载用 `apk del luci-app-adguardhome-lite`（保留配置与内核）。
+
+**添加软件源安装**（一次配置，之后 `apk add` 直接安装 / 更新）：
+
+```sh
+# 1. 导入签名公钥，让 apk 信任该源
+mkdir -p /etc/apk/keys
+curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
+
+# 2. 添加软件源
+echo "https://agh.ten-zero.xyz/all" >> /etc/apk/repositories
+
+# 3. 刷新索引并安装
+apk update
+apk add luci-app-adguardhome-lite
+```
+
+> 也可在 LuCI「软件包」页的软件源里新增 `https://agh.ten-zero.xyz/all`，公钥仍需先按第 1 步导入。
 
 不便传文件时也可用脚本安装（OpenWrt 23.05 / 24.10 同样可用）：
 
@@ -220,6 +241,13 @@ make package/luci-app-adguardhome-lite/compile V=s
 ---
 
 ## 更新日志
+
+### 1.3.13-9
+
+- **界面优化**：导航改为胶囊标签，顶栏加入定位说明与主题图标按钮；过滤规则页按功能拆成「订阅 / 规则列表」与「自定义规则」两张卡片
+- **过滤规则**：订阅列表与「添加订阅」之间加分隔线并收紧间距，新增规则订阅项目入口；移除「下载源」中的自建备用选项
+- **页脚改版**：「过滤效果测试」改为玻璃质感按钮，右侧改为项目官网与 GitHub 图标入口
+- **状态更实时**：顶栏状态胶囊显示当前动作（接管 DNS / 重启 / 关闭 / 应用配置等）
 
 ### 1.3.13-8
 
