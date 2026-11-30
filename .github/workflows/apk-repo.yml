@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: 等待 Release 资产就绪
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for i in $(seq 1 20); do
             if gh release view "$TAG" --json assets -q '.assets[].name' | grep -q '^luci-app-adguardhome-lite-.*\.apk$'; then
@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release download "$TAG" --pattern 'luci-app-adguardhome-lite-*.apk' --dir site/all --clobber
 
-      - name: 校验签名（必要时补签）并重建索引
+      - name: 校验签名并重建索引
         env:
           APK_SIGN_KEY: ${{ secrets.APK_SIGN_KEY }}
         run: |
@@ -58,10 +58,13 @@ jobs:
           docker run --rm -v "$PWD/site:/work" -v "$RUNNER_TEMP:/keys:ro" -w /work alpine:3.23 sh -c '
             set -e
             apk mkndx --help >/dev/null 2>&1 || { echo "容器内 apk 不支持 mkndx，需 apk-tools 3"; exit 1; }
+            # 包只能在 mkpkg 构建时签名（adbsign 补签 verify 不通过）；
+            # 未签名说明构建时没带 --sign-key，直接失败并提示重新构建
             for f in all/*.apk; do
               if ! apk verify --keys-dir /keys "$f" >/dev/null 2>&1; then
-                echo "补签未签名的包：$f"
-                apk adbsign --sign-key /keys/agh-apk.key "$f"
+                echo "包未签名或签名无效：$f"
+                echo "请用 tools/build_apk.py --sign-key <agh-apk.key> 重新构建并替换 Release 资产"
+                exit 1
               fi
             done
             apk verify --keys-dir /keys all/*.apk
