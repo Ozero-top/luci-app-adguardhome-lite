@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for i in $(seq 1 20); do
-            if gh release view "$TAG" --json assets -q '.assets[].name' | grep -q '_all\.apk$'; then
+            if gh release view "$TAG" --json assets -q '.assets[].name' | grep -q '^luci-app-adguardhome-lite-.*\.apk$'; then
               exit 0
             fi
             echo "资产未就绪，15 秒后重试 ($i/20)"
@@ -44,7 +44,7 @@ jobs:
       - name: 下载 apk 资产
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download "$TAG" --pattern '*_all.apk' --dir site/all --clobber
+        run: gh release download "$TAG" --pattern 'luci-app-adguardhome-lite-*.apk' --dir site/all --clobber
 
       - name: 校验签名（必要时补签）并重建索引
         env:

@@ -206,13 +206,16 @@ def main():
     try:
         control = unpack_ipk(ipk, work)
 
-        out_name = "%s_%s_all.apk" % (PKG_NAME, control.get("Version", "unknown"))
+        pkgver = apk_pkgver(control.get("Version", "unknown"))
+        # apk v3 索引不记录文件名，客户端按 <name>-<version>.apk 拼 URL，
+        # 所以包名必须是 apk 规范（1.3.13-r7），不能用 ipk 的 _1.3.13-7_all
+        out_name = "%s-%s.apk" % (PKG_NAME, pkgver)
         depends = " ".join(
             dep.strip() for dep in control.get("Depends", "").split(",") if dep.strip()
         )
         env = {
             "PKG_NAME": PKG_NAME,
-            "PKGVER": apk_pkgver(control.get("Version", "unknown")),
+            "PKGVER": pkgver,
             "DESC": sanitize(control.get("Description", "")),
             "LICENSE": sanitize(control.get("License", "") or "GPL-3.0-or-later"),
             "ORIGIN": PKG_NAME,
