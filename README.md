@@ -229,6 +229,12 @@ make package/luci-app-adguardhome-lite/compile V=s
 
 ## 更新日志
 
+### 1.3.13-8
+
+- **25.12+ 支持 apk 源**：新增签名 apk 源 `https://agh.ten-zero.xyz`，导入公钥后 `apk add luci-app-adguardhome-lite` 安装，随系统 `apk upgrade` 升级
+- **修复 apk 包下载 404**：apk 产物改为 `<name>-<version>.apk` 命名，客户端能正确拼接下载地址
+- **概览显示 Clash DNS 转发状态**：区分「查询经 Clash DNS」与「走 WAN / ISP DNS」
+
 ### 1.3.13-7
 
 - **统计更实时**：概览过滤统计刷新周期由 10 秒缩短到 2 秒，切回页面立即刷新，数值与 AdGuard Home 面板基本一致

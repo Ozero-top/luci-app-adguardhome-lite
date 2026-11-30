@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>安装与使用说明 · 1.3.13-7</title>
+  <title>安装与使用说明 · 1.3.13-8</title>
 <style>
 :root { color-scheme: light dark; --fg:#222; --bg:#fff; --code-bg:#f6f8fa; --border:#e5e7eb; --accent:#2563eb; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e5e7eb; --bg:#11151d; --code-bg:#1a2030; --border:#2a3142; --accent:#60a5fa; } }
@@ -35,7 +35,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
       <h1>AdGuard Home 管理中心 使用说明</h1>
       <p>本插件负责<strong>安装、DNS 接管、过滤、看护与统计</strong>；更细的高级项仍可在 AdGuard Home 面板中设置。</p>
       <div class="meta">
-        <span>适用版本 <code>1.3.13-7</code></span>
+        <span>适用版本 <code>1.3.13-8</code></span>
         <span>OpenWrt / ImmortalWrt / iStoreOS</span>
       </div>
     </div>
@@ -479,11 +479,11 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     python tools/build_run.py      # 离线 .run + manifest-&lt;版本&gt;.txt</code></pre>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-7_all.ipk</code></li>
-      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-7-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r7.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-7.run</code></li>
-      <li><code>dist/manifest-1.3.13-7.txt</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-8_all.ipk</code></li>
+      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-8-legacy_all.ipk</code></li>
+      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r8.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-8.run</code></li>
+      <li><code>dist/manifest-1.3.13-8.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
@@ -509,6 +509,10 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
         <tr>
           <th>版本</th>
           <th>主要变化</th>
+        </tr>
+        <tr>
+          <td>1.3.13-8</td>
+          <td>25.12+ 新增签名 apk 源（<code>https://agh.ten-zero.xyz</code>），导入公钥后 <code>apk add</code> 安装、随 <code>apk upgrade</code> 升级；apk 产物改为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code> 命名，修复客户端下载 404；概览显示 Clash DNS 转发状态</td>
         </tr>
         <tr>
           <td>1.3.13-7</td>
@@ -682,6 +686,6 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     </ul>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-7 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-8 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
 </body>
 </html>
