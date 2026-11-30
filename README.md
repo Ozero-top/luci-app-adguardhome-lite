@@ -48,7 +48,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 | 项目 | 说明 |
 |---|---|
 | 固件 | OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS，以及基于新版 LuCI 的衍生固件 |
-| 25.12 及 apk 系统 | iStoreOS 25.12、OpenWrt 25.12 使用 `apk`，不能装 `.ipk`，请用 [脚本安装](#安装) |
+| 25.12 及 apk 系统 | iStoreOS 25.12、OpenWrt 25.12 使用 `apk`，不能装 `.ipk`；推荐添加 [apk 源](#安装) 后用 `apk add`，也可用 `install.sh` |
 | 旧固件 | OpenWrt 22.03 及更早的原生 Lua LuCI 使用 `legacy` 版本（不依赖 `luci-compat`） |
 | 架构 | x86_64 / 386、ARM64、ARM v5/v6/v7/v8、MIPS / MIPSel / MIPS64 / MIPS64el、RISC-V 64、PPC64LE（暂不支持 LoongArch） |
 | 实测环境 | Kwrt aarch64、iStoreOS 24.10 / 25.12 x86_64；内核实测 AdGuard Home v0.107.80 与 v1.0.0-b.2 |
@@ -77,6 +77,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 | `luci-app-adguardhome-lite_<版本>_all.ipk` | OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 等新版 LuCI |
 | `luci-app-adguardhome-lite_<版本>-legacy_all.ipk` | OpenWrt 22.03 及更早的原生 Lua LuCI |
 | `luci-app-adguardhome-lite_<版本>.run` | 离线自解压包，内含上述两个 ipk，自动选择可用版本 |
+| apk 源（推荐 25.12+） | OpenWrt / iStoreOS 25.12+，添加源后 `apk add luci-app-adguardhome-lite`，见下方 |
 | `AGHTools<版本>.apk` | Android 手机端（路由器管理 / 手机端 DNS 过滤） |
 
 **LuCI 上传（推荐）**
@@ -91,11 +92,30 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 ```
 
-**25.12 / apk 系统**（`.ipk` 装不上，OpenWrt 23.05 / 24.10 也可用）：
+**25.12 / apk 系统**（`.ipk` 装不上，推荐添加 apk 源）：
+
+```sh
+mkdir -p /etc/apk/keys
+wget -O /etc/apk/keys/agh-apk.pem https://agh.ten-zero.xyz/agh-apk.pem
+grep -q agh.ten-zero.xyz /etc/apk/repositories.d/customfeeds.list || \
+  echo 'https://agh.ten-zero.xyz/all/packages.adb' >> /etc/apk/repositories.d/customfeeds.list
+
+apk update && apk add luci-app-adguardhome-lite
+```
+
+刷机保留公钥（否则升级固件后 `apk update` 会报签名错误）：
+
+```sh
+echo '/etc/apk/keys/agh-apk.pem' >> /etc/sysupgrade.conf
+```
+
+不便添加源时也可用脚本安装（OpenWrt 23.05 / 24.10 同样可用）：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh
 ```
+
+> apk 源与 `install.sh` 二选一：脚本安装不写入 apk 数据库，混用会出现「apk 认为没装 / 文件被覆盖」。
 
 国内网络、指定版本、强制更新、卸载与参数说明见 [安装与升级](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级)。
 
@@ -142,7 +162,7 @@ curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite
 
 ## 常见问题
 
-- **装不上 / 25.12 用 apk？** 用 `install.sh`，脚本安装不会出现在 `apk` 列表，升级卸载继续用它。见 [安装与升级](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级)。
+- **装不上 / 25.12 用 apk？** 25.12+ 优先添加 apk 源（导入公钥 + 写源地址后 `apk add`）；不便加源时可用 `install.sh`，但脚本安装不写入 apk 数据库，升级卸载继续用它。见 [安装与升级](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级)。
 - **启用后不能上网、面板打不开？** 概览点「停止并关闭自启」会恢复接管前的 DNSMasq 设置；仍异常按 [排障手册](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/排障手册) 逐项检查。
 - **同时运行 Clash 时去广告不生效？** 先看 `nft list chain inet fw4 agh_dns_redirect` 是否有 `redirect to :53`，没有就重新保存一次「接管 53 端口」。见 [常见问题](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/常见问题)。
 - **内核下载失败或重启后消失？** 检查网络与系统时间、启用 GitHub 反代；内核默认在 `/tmp`，重启会消失，可改到内置存储。

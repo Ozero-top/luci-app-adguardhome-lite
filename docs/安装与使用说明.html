@@ -51,7 +51,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
         <tr>
           <td>1</td>
           <td>安装插件</td>
-          <td>LuCI 上传 ipk，或 25.12 系统运行 <code>install.sh</code></td>
+          <td>23.05 / 24.10 上传 ipk；25.12+ 添加 apk 源后 <code>apk add</code></td>
         </tr>
         <tr>
           <td>2</td>
@@ -103,7 +103,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
         </tr>
         <tr>
           <td>OpenWrt / iStoreOS 25.12 及 apk 系统</td>
-          <td><code>install.sh</code></td>
+          <td>添加 apk 源后 <code>apk add</code>（推荐，见 2.4），或 <code>install.sh</code></td>
         </tr>
         <tr>
           <td>离线安装</td>
@@ -125,8 +125,8 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     <p>离线包：</p>
     <pre><code class="language-sh">sh /tmp/luci-app-adguardhome-lite_&lt;版本&gt;.run</code></pre>
     <p><code>.run</code> 会优先安装新版 LuCI 包，失败时回退 legacy 包。</p>
-    <h3>2.3 脚本安装（25.12 / apk 系统）</h3>
-    <p>OpenWrt / iStoreOS 25.12 起改用 <code>apk</code>，不能安装 <code>.ipk</code>，请使用 <code>install.sh</code>（OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 也可使用）：</p>
+    <h3>2.3 脚本安装（通用）</h3>
+    <p><code>install.sh</code> 适用于所有固件，不依赖 opkg / apk。25.12+ 推荐优先用下一节的 apk 源（可被系统包管理器管理）：</p>
     <pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh</code></pre>
     <p>只有 <code>wget</code> 时：</p>
     <pre><code class="language-sh">wget -qO- https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh</code></pre>
@@ -183,7 +183,23 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     # 卸载（保留配置）
     sh install.sh --uninstall</code></pre>
     <p class="note">脚本安装不会写入 <code>apk</code> 已安装列表，后续升级和卸载继续用 <code>install.sh</code>。  iStoreOS 25.12 首次使用如提示“未设置密码”，先在 LuCI 设置管理员密码，或 SSH 执行 <code>passwd root</code>。</p>
-    <h3>2.4 安装后检查</h3>
+    <h3>2.4 apk 源安装（25.12+）</h3>
+    <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。推荐添加 apk 源，之后可直接用 <code>apk</code> 升级和卸载：</p>
+    <pre><code class="language-sh">mkdir -p /etc/apk/keys
+    wget -O /etc/apk/keys/agh-apk.pem https://agh.ten-zero.xyz/agh-apk.pem
+    grep -q agh.ten-zero.xyz /etc/apk/repositories.d/customfeeds.list || \
+      echo 'https://agh.ten-zero.xyz/all/packages.adb' &gt;&gt; /etc/apk/repositories.d/customfeeds.list
+
+    apk update
+    apk add luci-app-adguardhome-lite</code></pre>
+    <p>刷机保留公钥，否则升级固件后 <code>apk update</code> 会报签名错误：</p>
+    <pre><code class="language-sh">echo '/etc/apk/keys/agh-apk.pem' &gt;&gt; /etc/sysupgrade.conf</code></pre>
+    <p>常用命令：</p>
+    <pre><code class="language-sh">apk policy luci-app-adguardhome-lite            # 查看可用版本与来源
+    apk add luci-app-adguardhome-lite=1.3.13-r7     # 指定版本（降级）
+    apk del luci-app-adguardhome-lite               # 卸载，保留配置与内核</code></pre>
+    <p class="note">apk 源与 <code>install.sh</code> 二选一：脚本安装不写入 apk 数据库，混用会出现「apk 认为没装 / 文件被覆盖」。</p>
+    <h3>2.5 安装后检查</h3>
     <ul>
       <li>「服务」菜单出现 <strong>AdGuard Home 管理中心</strong>；</li>
       <li>概览能显示运行状态；</li>
@@ -197,7 +213,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     uci get dhcp.@dnsmasq[0].port          # 接管 53 时应为 1745
     nft list chain inet fw4 agh_dns_redirect</code></pre>
     <p class="warn">接管 53 时：AdGuard Home 监听 <code>53</code>，DNSMasq 监听 <code>1745</code>。不要把 DNSMasq 的 <code>server</code> 写成单值 <code>option server '...'</code>，需要修改时用 <code>uci add_list</code>，或直接在插件里重新保存接管方式。</p>
-    <h3>2.5 旧版残留检测与清理</h3>
+    <h3>2.6 旧版残留检测与清理</h3>
     <p>概览页会自动扫描旧版残留，检测到时会显示「检测到旧版残留」卡片，可一键清理：</p>
     <ul>
       <li>旧插件包：<code>luci-app-adguardhome</code>、<code>luci-i18n-adguardhome-zh-cn</code></li>
@@ -439,6 +455,8 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     <p><strong>脚本卸载</strong>：</p>
     <pre><code class="language-sh">sh install.sh --uninstall     # 恢复 DNS，保留配置与内核
     sh install.sh --purge         # 同时删除配置、内核与统计</code></pre>
+    <p><strong>apk 卸载</strong>（apk 源安装）：</p>
+    <pre><code class="language-sh">apk del luci-app-adguardhome-lite     # 保留配置与内核</code></pre>
     <p>卸载会自动停止服务、恢复 DNSMasq、取消开机自启。</p>
     <p>默认保留：</p>
     <ul>
@@ -457,13 +475,13 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     <section class="card" id="s8">
       <h2 class="sec">8. 构建（可选）</h2>
     <pre><code class="language-sh">python tools/build_ipk.py      # modern + legacy ipk + SHA256SUMS
-    python tools/build_apk.py      # 实验性 apk（需在 25.12 实测）
+    python tools/build_apk.py      # apk v3 签名包（25.12+，需 Docker）
     python tools/build_run.py      # 离线 .run + manifest-&lt;版本&gt;.txt</code></pre>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
       <li><code>dist/luci-app-adguardhome-lite_1.3.13-7_all.ipk</code></li>
       <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-7-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-7_all.apk</code>（实验性）</li>
+      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r7.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
       <li><code>dist/luci-app-adguardhome-lite_1.3.13-7.run</code></li>
       <li><code>dist/manifest-1.3.13-7.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
@@ -482,7 +500,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
       <li><strong>分流与自启</strong>：支持全部应用 / 仅选中应用 / 排除选中应用，支持开机自启、通知栏与快捷磁贴暂停 30 秒。</li>
       <li><strong>拦截日志</strong>：手机端页面记录最近 300 条被手机端拦截的域名，每页 15 条，可清空。</li>
     </ul>
-    <p class="note">Release 中的 <code>luci-app-adguardhome-lite_&amp;lt;版本&amp;gt;_all.apk</code> 是 OpenWrt 25.12 的插件包，不是 Android App；Android 包名为 <code>AGHTools&amp;lt;版本&amp;gt;.apk</code>。</p>
+    <p class="warn">25.12 的插件包在 Release 中是 <code>luci-app-adguardhome-lite*.apk</code>（apk v3，推荐直接加 apk 源安装），不是 Android App；Android 包名为 <code>AGHTools&amp;lt;版本&amp;gt;.apk</code>。两者扩展名相同，注意区分。</p>
     </section>
     <section class="card" id="s10">
       <h2 class="sec">9. 版本记录</h2>
