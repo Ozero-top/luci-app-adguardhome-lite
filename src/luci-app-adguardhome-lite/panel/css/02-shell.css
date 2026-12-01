@@ -25,11 +25,10 @@
 	width:34px;height:34px;
 	border-radius:9px;
 	display:grid;place-items:center;
-	background:linear-gradient(135deg,#38cb9c,#0b7b58);
-	color:#03221A;
-	box-shadow:0 4px 10px rgba(11,123,88,.3);
+	overflow:hidden;
+	flex:0 0 auto;
 }
-.agh-brand-mark svg{width:19px;height:19px}
+.agh-brand-mark img{width:34px;height:34px;display:block;border-radius:9px}
 .agh-brand-txt{display:flex;align-items:baseline;gap:7px;min-width:0}
 .agh-brand-name{font-size:17px;font-weight:700;color:var(--agh-strong)}
 .agh-brand-sub{font-size:13px;color:var(--agh-muted)}
@@ -149,19 +148,22 @@ a.agh-badge:hover{border-color:var(--agh-primary-2);color:var(--agh-primary);tex
 .agh-main{padding:6px 20px 10px}
 /* 标签页用 flex 列布局 + gap 控制卡片间距：最后一张卡片不会残留外边距，
    各标签页与页脚之间的留白因此保持一致 */
-.agh-tab-panel{display:none;flex-direction:column;gap:14px}
+.agh-tab-panel{display:none;flex-direction:column;gap:10px}
 .agh-tab-panel.is-active{display:flex}
 .agh-tab-panel > .agh-card{margin-bottom:0}
 .agh-cols-2 > .agh-card{margin-bottom:0}
 
-.agh-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0 28px;align-items:stretch}
-.agh-col{min-width:0;display:flex;flex-direction:column}
-/* 左右两栏底部对齐：矮的一栏由最后一张卡片撑满剩余高度 */
-.agh-col > .agh-card:last-child{flex:1 1 auto;margin-bottom:0}
-.agh-col + .agh-col{border-left:1px solid var(--agh-border);padding-left:28px}
+.agh-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0 6px;align-items:stretch}
+.agh-col{min-width:0;display:flex;flex-direction:column;gap:10px}
+/* 栏内卡片间距统一由 .agh-col 的 gap 控制，卡片自身外边距归零 */
+.agh-col > .agh-card{margin-bottom:0}
+/* 两栏末张卡片吸收各自剩余高度，保证左右底边严格齐平；左栏卡内步骤行均分高度 */
+.agh-col > .agh-card:last-child{margin-bottom:0;flex:1 1 auto}
+.agh-col:first-child > .agh-card:last-child{display:flex;flex-direction:column}
+.agh-col + .agh-col{padding-left:6px}
 /* 等宽两栏：两张同类卡片横向并排。
    两张卡共用同一套行轨道（subgrid），卡头高度不同也不会让下面的字段行错位。 */
-.agh-cols-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:0 28px;align-items:start}
+.agh-cols-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:0 12px;align-items:start}
 .agh-cols-2 > .agh-card{
 	display:grid;grid-template-rows:subgrid;grid-row:span 2;
 	min-width:0;padding:14px 18px;

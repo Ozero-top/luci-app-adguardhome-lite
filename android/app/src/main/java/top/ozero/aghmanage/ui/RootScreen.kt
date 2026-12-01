@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -54,9 +54,9 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp)
             .clip(shape)
-            .background(palette.bar, shape)
+            // 胶囊只保留描边，内部完全透明，页面背景直接透出来
             .border(1.dp, palette.barBorder, shape)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -95,19 +95,22 @@ private fun GlassTabBar(index: Int, onSelect: (Int) -> Unit) {
 fun RootScreen(client: AghClient, onLogout: () -> Unit) {
     var index by remember { mutableStateOf(0) }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        bottomBar = {
-            Box(Modifier.systemBarsPadding()) { GlassTabBar(index) { index = it } }
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().aghBackground().padding(padding)) {
-            when (index) {
-                0 -> OverviewScreen(client, onLogout)
-                1 -> LogsScreen(client)
-                2 -> RulesScreen(client)
-                3 -> SettingsScreen(client)
-                else -> MoreScreen(client, onLogout)
+    // 背景铺满整屏（含底部导航区域），否则底部栏下方会露出窗口底色形成一条黑边
+    Box(Modifier.fillMaxSize().aghBackground()) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                Box(Modifier.navigationBarsPadding()) { GlassTabBar(index) { index = it } }
+            }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (index) {
+                    0 -> OverviewScreen(client, onLogout)
+                    1 -> LogsScreen(client)
+                    2 -> RulesScreen(client)
+                    3 -> SettingsScreen(client)
+                    else -> MoreScreen(client, onLogout)
+                }
             }
         }
     }
