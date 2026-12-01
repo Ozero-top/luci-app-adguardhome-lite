@@ -2,6 +2,7 @@ package top.ozero.aghmanage.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -56,9 +58,11 @@ fun RulesScreen(client: AghClient) {
     var showRules by remember { mutableStateOf(false) }
     var rulesText by remember { mutableStateOf("") }
     var rulesInitialized by remember { mutableStateOf(false) }
+    var dohOn by remember { mutableStateOf(false) }
     var tier by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val feedback = rememberFeedback()
+    val uriHandler = LocalUriHandler.current
 
     LaunchedEffect(message, messageIsError) {
         message?.let { feedback(it, messageIsError) }
@@ -70,6 +74,9 @@ fun RulesScreen(client: AghClient) {
             data = fetched
             if (!rulesInitialized) {
                 rulesText = fetched.userRules.joinToString("\n")
+                // DoH 开关以 9 条规则是否全部写入为准，与插件判定一致
+                val trimmed = fetched.userRules.map { it.trim() }
+                dohOn = DOH_RULES.all { trimmed.contains(it) }
                 rulesInitialized = true
             }
             // 高亮必须跟随真实安装的档位，不能硬编码
@@ -86,14 +93,15 @@ fun RulesScreen(client: AghClient) {
         }
     }
 
-    fun perform(success: String?, block: suspend () -> Unit) {
+    /** 执行一次写操作，block 返回要提示的文案。 */
+    fun perform(block: suspend () -> String) {
         if (busy) return
         busy = true
         message = null
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { block() }
-                message = success
+                val text = withContext(Dispatchers.IO) { block() }
+                message = text
                 messageIsError = false
             } catch (e: Exception) {
                 message = e.message ?: "操作失败"
@@ -139,31 +147,45 @@ fun RulesScreen(client: AghClient) {
         } else {
             val adult = current.adultFilter()
             val adultOn = adult?.enabled == true
+            // 总开关关闭时，其余功能开关置灰，避免误以为单项仍在生效
+            val masterOn = current.filteringEnabled
+            val childEnabled = !busy && masterOn
 
             item {
                 GroupCard {
                     ToggleRow("过滤总开关", current.filteringEnabled, !busy) { on ->
-                        perform("已更新") { client.filterAction(feature("filtering", on)) }
-                    }
-                    ToggleRow("安全搜索", current.safeSearch, !busy) { on ->
-                        perform("已更新") { client.filterAction(feature("safesearch", on)) }
-                    }
-                    ToggleRow("家长控制", current.parental, !busy) { on ->
-                        perform("已更新") {
-                            if (on && adultOn) adult?.let { removeAdultFilter(client, it) }
-                            client.filterAction(feature("parental", on))
+                        perform {
+                            client.filterAction(feature("filtering", on))
+                            "已更新"
                         }
                     }
-                    ToggleRow("成人内容", adultOn, !busy, hint = "与家长控制互斥") { on ->
-                        perform("已更新") {
+                    ToggleRow("安全搜索", current.safeSearch, childEnabled) { on ->
+                        perform {
+                            client.filterAction(feature("safesearch", on))
+                            "已更新"
+                        }
+                    }
+                    ToggleRow("家长控制", current.parental, childEnabled) { on ->
+                        perform {
+                            if (on && adultOn) adult?.let { removeAdultFilter(client, it) }
+                            client.filterAction(feature("parental", on))
+                            "已更新"
+                        }
+                    }
+                    ToggleRow("成人内容", adultOn, childEnabled, hint = "与家长控制互斥") { on ->
+                        perform {
                             if (on && current.parental) {
                                 client.filterAction(feature("parental", false))
                             }
                             if (on) enableAdultFilter(client, adult) else adult?.let { removeAdultFilter(client, it) }
+                            "已更新"
                         }
                     }
-                    ToggleRow("安全浏览", current.safeBrowsing, !busy, divider = false) { on ->
-                        perform("已更新") { client.filterAction(feature("safebrowsing", on)) }
+                    ToggleRow("安全浏览", current.safeBrowsing, childEnabled, divider = false) { on ->
+                        perform {
+                            client.filterAction(feature("safebrowsing", on))
+                            "已更新"
+                        }
                     }
                 }
             }
@@ -192,8 +214,12 @@ fun RulesScreen(client: AghClient) {
                                         text = "将应用 $label 内存档的规则列表，并移除其它档位的内置列表。确定继续？",
                                         confirmLabel = "应用"
                                     ) {
-                                        perform("档位已切换") {
-                                            client.filterAction(mapOf("action" to "trim", "tier" to picked))
+                                        perform {
+                                            val result = client.filterAction(
+                                                mapOf("action" to "trim", "tier" to picked)
+                                            )
+                                            "$label：已订阅 ${result.optInt("kept", 0)} 个列表，" +
+                                                "变更 ${result.optInt("changed", 0)} 项"
                                         }
                                     }
                                 },
@@ -219,10 +245,9 @@ fun RulesScreen(client: AghClient) {
                                 label = "规则列表下载源",
                                 options = listOf(
                                     "jsdelivr" to "jsDelivr",
-                                    "github" to "GitHub 直连",
-                                    "custom" to "自建备用"
+                                    "github" to "GitHub 直连"
                                 ),
-                                selected = current.presetSource
+                                selected = if (current.presetSource == "github") "github" else "jsdelivr"
                             ) { source ->
                                 if (source != current.presetSource) {
                                     pending = PendingAction(
@@ -230,8 +255,14 @@ fun RulesScreen(client: AghClient) {
                                         text = "将把已有内置列表迁移到新下载源并重新下载，确定继续？",
                                         confirmLabel = "切换"
                                     ) {
-                                        perform("下载源已切换") {
-                                            client.filterAction(mapOf("action" to "preset_source", "source" to source))
+                                        perform {
+                                            val result = client.filterAction(
+                                                mapOf("action" to "preset_source", "source" to source)
+                                            )
+                                            val failed = result.optJSONArray("failed")?.length() ?: 0
+                                            var text = "下载源已切换，迁移 ${result.optInt("migrated", 0)} 个列表"
+                                            if (failed > 0) text += "，失败 $failed 个"
+                                            text
                                         }
                                     }
                                 }
@@ -263,7 +294,7 @@ fun RulesScreen(client: AghClient) {
                                             checked = item.enabled,
                                             enabled = !busy,
                                             onCheckedChange = { checked ->
-                                                perform("已更新订阅") {
+                                                perform {
                                                     client.filterAction(
                                                         mapOf(
                                                             "action" to "toggle",
@@ -273,8 +304,36 @@ fun RulesScreen(client: AghClient) {
                                                             "whitelist" to if (item.whitelist) "1" else "0"
                                                         )
                                                     )
+                                                    "已更新订阅"
                                                 }
                                             }
+                                        )
+                                        Text(
+                                            text = "删除",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = LocalAghPalette.current.red,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable(enabled = !busy) {
+                                                    pending = PendingAction(
+                                                        title = "删除规则列表",
+                                                        text = "删除「${item.name.ifEmpty { item.url }}」？",
+                                                        confirmLabel = "删除",
+                                                        destructive = true
+                                                    ) {
+                                                        perform {
+                                                            client.filterAction(
+                                                                mapOf(
+                                                                    "action" to "remove",
+                                                                    "url" to item.url,
+                                                                    "whitelist" to if (item.whitelist) "1" else "0"
+                                                                )
+                                                            )
+                                                            "已删除订阅"
+                                                        }
+                                                    }
+                                                }
+                                                .padding(horizontal = 6.dp, vertical = 4.dp)
                                         )
                                     }
                                 }
@@ -323,6 +382,15 @@ fun RulesScreen(client: AghClient) {
                         Spacer(Modifier.weight(1f))
                         Switch(checked = addWhitelist, onCheckedChange = { addWhitelist = it })
                     }
+                    Text(
+                        text = "规则订阅项目地址",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalAghPalette.current.mint,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { uriHandler.openUri(RULES_PROJECT_URL) }
+                            .padding(vertical = 4.dp)
+                    )
                 }
             },
             confirmButton = {
@@ -336,7 +404,7 @@ fun RulesScreen(client: AghClient) {
                         addName = ""
                         addUrl = ""
                         addWhitelist = false
-                        perform("已添加订阅") {
+                        perform {
                             client.filterAction(
                                 mapOf(
                                     "action" to "add",
@@ -345,6 +413,7 @@ fun RulesScreen(client: AghClient) {
                                     "whitelist" to if (whitelist) "1" else "0"
                                 )
                             )
+                            "已添加订阅"
                         }
                     }
                 ) {
@@ -378,30 +447,53 @@ fun RulesScreen(client: AghClient) {
                             color = palette.textPrimary
                         ),
                         cursorBrush = SolidColor(palette.mint),
-                        minLines = 8,
+                        minLines = 6,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp)
+                            .height(170.dp)
                             .clip(shape)
                             .background(palette.glassStrong, shape)
                             .border(1.dp, palette.stroke, shape)
                             .padding(12.dp)
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "拦截 DoH 服务器",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = "阻止浏览器和应用绕过 AdGuard Home 直连 dns.google、doh.pub 等加密 DNS。开启后这 9 条规则会同步写入自定义规则。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Switch(
+                            checked = dohOn,
+                            onCheckedChange = { dohOn = it },
+                            enabled = !busy
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
                     enabled = !busy,
                     onClick = {
-                        val body = rulesText
+                        val body = mergeDoh(rulesText.lines(), dohOn)
                         showRules = false
                         pending = PendingAction(
                             title = "保存自定义规则",
                             text = "将用当前编辑框内容覆盖 AdGuard Home 的自定义规则列表。确定继续？",
                             confirmLabel = "保存"
                         ) {
-                            perform("自定义规则已保存") {
+                            perform {
                                 client.filterAction(mapOf("action" to "rules", "rules" to body))
+                                "自定义规则已保存"
                             }
                         }
                     }
@@ -485,11 +577,47 @@ private fun feature(key: String, on: Boolean) = mapOf(
     "value" to if (on) "1" else "0"
 )
 
-private fun sourceLabel(url: String): String = when {
-    url.contains("jsdelivr") -> "jsdelivr"
-    url.contains("githubusercontent") || url.contains("github.com") -> "GitHub"
-    else -> "自建"
+/** 订阅来源：先解析域名再比较，避免用 substring 判断被伪造地址绕过。 */
+private fun sourceLabel(url: String): String {
+    val match = Regex("^[a-z][a-z0-9+.-]*://([^/?#]*)", RegexOption.IGNORE_CASE).find(url) ?: return ""
+    val host = match.groupValues[1]
+        .lowercase()
+        .substringAfterLast('@')
+        .substringBefore(':')
+    if (host.isEmpty()) return ""
+    fun isHost(name: String) = host == name || host.endsWith(".$name")
+    return when {
+        isHost("cdn.jsdelivr.net") -> "jsDelivr"
+        isHost("agh.ozero.top") -> "作者自建"
+        Regex("(^|\\.)gh-?proxy(\\.|$)").containsMatchIn(host) ||
+            Regex("(^|\\.)ghfast(\\.|$)").containsMatchIn(host) -> "GitHub 反代"
+        isHost("github.com") || isHost("githubusercontent.com") -> "GitHub 直连"
+        else -> host
+    }
 }
+
+/** DoH 拦截：写入 9 条规则；关闭时把裸域名与 ||domain^ 两种写法一并清理。 */
+private fun mergeDoh(lines: List<String>, on: Boolean): String {
+    val out = LinkedHashSet<String>()
+    for (raw in lines) {
+        val s = raw.trim()
+        if (s.isEmpty()) continue
+        if (s in DOH_RULES || s in DOH_DOMAINS) continue
+        out.add(s)
+    }
+    if (on) out.addAll(DOH_RULES)
+    return out.joinToString("\n")
+}
+
+private const val RULES_PROJECT_URL = "https://github.com/Ozero-top/AdguardHome-Rrules"
+
+private val DOH_DOMAINS = listOf(
+    "dns.google", "cloudflare-dns.com", "dns.quad9.net",
+    "doh.opendns.com", "dns.mozilla.org", "doh.cleanbrowsing.org",
+    "dns.nextdns.io", "doh.pub", "doh.360.cn"
+)
+
+private val DOH_RULES = DOH_DOMAINS.map { "||$it^" }
 
 private const val ADULT_FILTER_URL =
     "https://cdn.jsdelivr.net/gh/Ozero-top/AdguardHome-Rrules@dist/manual/nsfw.txt"

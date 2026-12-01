@@ -70,9 +70,9 @@ class AghClient(private val profile: Profile) {
         return FiltersData.parse(json)
     }
 
-    fun filterAction(params: Map<String, String>) {
+    /** 返回服务端结果，便于读取 trim / preset_source 的 kept、changed、migrated 统计。 */
+    fun filterAction(params: Map<String, String>): JSONObject =
         requireOk(post("/filters_save", params))
-    }
 
     fun fetchQueryLog(
         limit: Int = 50,
