@@ -156,7 +156,7 @@ fun OverviewScreen(client: AghClient, onLogout: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AghDimens.gutter)
-            .padding(top = AghDimens.gutter, bottom = 24.dp),
+            .padding(top = AghDimens.gutter, bottom = AghDimens.navClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         ScreenTitle(

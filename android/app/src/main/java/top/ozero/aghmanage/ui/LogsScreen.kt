@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -285,6 +286,7 @@ private fun QueryLogPane(client: AghClient) {
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(bottom = AghDimens.navClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (entries.isNotEmpty()) {

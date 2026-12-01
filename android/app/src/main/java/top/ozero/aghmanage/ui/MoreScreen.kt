@@ -165,7 +165,12 @@ fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = AghDimens.gutter, vertical = AghDimens.gutter),
+        contentPadding = PaddingValues(
+            start = AghDimens.gutter,
+            end = AghDimens.gutter,
+            top = AghDimens.gutter,
+            bottom = AghDimens.navClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

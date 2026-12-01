@@ -179,6 +179,8 @@ object AghDimens {
     val rowMinHeight = 50.dp
     val gutter = 20.dp
     val groupGap = 22.dp
+    // 悬浮胶囊导航占位：列表底部留白，让最后一条内容能滚出胶囊区域
+    val navClearance = 96.dp
 }
 
 val LocalAghPalette = staticCompositionLocalOf { DarkPalette }
