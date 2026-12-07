@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DNS分流与代理组网方案 · 1.3.13-11</title>
+<style>
+:root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 820px; margin: 40px auto; padding: 0 24px 60px; }
+.doc-head h1 { margin: 0 0 8px; font-size: 28px; }
+.doc-head .meta { color: var(--muted); font-size: 13px; }
+h1, h2, h3 { color: var(--fg); }
+h2 { margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 22px; }
+h3 { margin: 24px 0 8px; font-size: 17px; }
+p { margin: 8px 0; }
+ul, ol { padding-left: 22px; margin: 8px 0; }
+li { margin: 3px 0; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 13px; }
+code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 13px; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; }
+blockquote { border-left: 3px solid var(--accent); padding: 2px 14px; margin: 10px 0; color: var(--muted); }
+table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+th { background: var(--code-bg); }
+hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+  <main>
+    <div class="doc-head">
+      <h1>AdGuard Home 管理中心 · 与 Clash / PassWall / SmartDNS 组网方案</h1>
+    </div>
+    <p class="note">适用版本：luci-app-adguardhome-lite 范围：只讨论外部组件如何配合本插件，<strong>不涉及给插件新增分流功能</strong> 覆盖场景： - 项目 + Clash + SmartDNS - 项目 + PassWall + SmartDNS</p>
+    <section class="card" id="s1">
+      <h2 class="sec">一、设计原则</h2>
+    <p>三件套里职责必须清晰，否则一定会互相抢 53 端口：</p>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>角色</th>
+          <th>负责</th>
+          <th>不该做</th>
+        </tr>
+        <tr>
+          <td>AdGuard Home（本项目）</td>
+          <td>监听 53、过滤、统计、缓存</td>
+          <td>不做国内外分流（交给 SmartDNS）</td>
+        </tr>
+        <tr>
+          <td>SmartDNS</td>
+          <td>域名分流 + 国内优选 + 并发查询</td>
+          <td>不碰 53、不做流量代理</td>
+        </tr>
+        <tr>
+          <td>Clash / PassWall</td>
+          <td>国外解析 + 流量代理</td>
+          <td>不劫持 53、不改 DNSMasq 上游</td>
+        </tr>
+      </table>
+    </div>
+    <p><strong>全链路只有一个进程监听 53（AdGuard Home）——这是判断配置有没有配错的唯一判据。</strong></p>
+    <p>检查命令：</p>
+    <pre><code class="language-sh">netstat -lntp | grep -E ':(53|1745|6053|7874)\b'</code></pre>
+    <p>本项目不需要改代码，用现有的「接管 53 + 自定义上游」就能接入。SmartDNS 负责分流的域名清单由 SmartDNS 自己维护，本项目不参与。</p>
+    </section>
+    <section class="card" id="s2">
+      <h2 class="sec">二、组合一：项目 + Clash + SmartDNS</h2>
+    <pre><code class="language-">客户端 → AGH:53（过滤/统计）
+              → SmartDNS:6053（域名分流）
+                   ├─ 国内组 → 223.5.5.5 / 119.29.29.29
+                   └─ 国外组 → Clash DNS:7874（Fake-IP）
+                                 → Clash 代理 → 真实 DoH
+    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre>
+    <h3>端口分配</h3>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>组件</th>
+          <th>端口</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td>AGH</td>
+          <td>53 / 13800</td>
+          <td>LAN 入口</td>
+        </tr>
+        <tr>
+          <td>SmartDNS</td>
+          <td>6053</td>
+          <td>bind 含 127.0.0.1</td>
+        </tr>
+        <tr>
+          <td>Clash DNS</td>
+          <td>7874</td>
+          <td>只监听本机</td>
+        </tr>
+        <tr>
+          <td>DNSMasq</td>
+          <td>1745</td>
+          <td>仅供 AGH 查内网 PTR</td>
+        </tr>
+      </table>
+    </div>
+    <h3>配置步骤</h3>
+    <ol>
+      <li>SmartDNS 端口设 <code>6053</code>，bind 包含 <code>127.0.0.1</code>。</li>
+      <li>关闭 SmartDNS 的「重定向 53 / 接管 DNS / DNSMasq 集成」——53 必须让给 AGH。</li>
+      <li>SmartDNS 分组：</li>
+    </ol>
+    <ul>
+      <li>国内组：运营商 DNS，或 <code>223.5.5.5</code>、<code>119.29.29.29</code></li>
+      <li>国外组：<code>127.0.0.1:7874</code>（Clash DNS），并标记为独立分组</li>
+    </ul>
+    <ol>
+      <li>OpenClash 关闭「DNS 劫持」「接管 dnsmasq」，只保留 7874 监听；模式建议 <strong>TUN / Fake-IP</strong>，流量由域名映射接管，不依赖 dnsmasq 的 ipset。</li>
+      <li>本项目面板：接管方式保持「接管 53」，上游来源选「自定义上游」= <code>127.0.0.1:6053</code>。</li>
+      <li>PTR 保持指向 <code>127.0.0.1:1745</code>（插件自动处理）。</li>
+    </ol>
+    <h3>关键风险</h3>
+    <ul>
+      <li><strong>解析环</strong>：Clash 自身上游只能用 DoH/DoT（经代理），绝不能写 <code>127.0.0.1:53</code> 或 <code>:6053</code>。</li>
+      <li><strong>Fake-IP 缓存</strong>：AGH 在 Clash 前面，会缓存 SmartDNS 返回的假 IP（<code>198.18.x.x</code>）。Clash 重启后 fake-ip 池变化，AGH 旧缓存会指向失效映射。建议把 AGH 缓存 TTL 上限压到 300 秒以内，或关闭 AGH 缓存、只留 SmartDNS 缓存。</li>
+      <li><strong>检测方式</strong>：<code>nslookup baidu.com 127.0.0.1</code> 应走国内组；<code>nslookup google.com 127.0.0.1</code> 应返回 <code>198.18.x.x</code> 假 IP。</li>
+    </ul>
+    </section>
+    <section class="card" id="s3">
+      <h2 class="sec">三、组合二：项目 + PassWall + SmartDNS</h2>
+    <pre><code class="language-">客户端 → AGH:53（过滤/统计）
+              → SmartDNS:6053（域名分流）
+                   ├─ 国内组 → 223.5.5.5 / 119.29.29.29
+                   └─ 国外组 → PassWall DNS:114xx
+                                 → dns2socks / 代理 → 真实 DNS
+    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre>
+    <h3>端口分配</h3>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>组件</th>
+          <th>端口</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td>AGH</td>
+          <td>53 / 13800</td>
+          <td>LAN 入口</td>
+        </tr>
+        <tr>
+          <td>SmartDNS</td>
+          <td>6053</td>
+          <td>bind 含 127.0.0.1</td>
+        </tr>
+        <tr>
+          <td>PassWall DNS</td>
+          <td>11400~11499 段</td>
+          <td>实际值从 UCI/运行时读</td>
+        </tr>
+        <tr>
+          <td>DNSMasq</td>
+          <td>1745</td>
+          <td>仅供 PTR</td>
+        </tr>
+      </table>
+    </div>
+    <h3>配置步骤</h3>
+    <ol>
+      <li>SmartDNS 端口设 <code>6053</code>，bind 包含 <code>127.0.0.1</code>；关闭其「重定向 53」。</li>
+      <li>PassWall 关闭「DNS 劫持」，不接管 53；DNS 模式选「通过代理 DNS」或自定义，保证国外域名经代理解析。</li>
+      <li>SmartDNS 国内组填运营商或公共 DNS；国外组填 PassWall 的 DNS 端口。</li>
+      <li>本项目面板：接管方式保持「接管 53」，上游来源选「自定义上游」= <code>127.0.0.1:6053</code>。</li>
+      <li>PTR 保持指向 <code>127.0.0.1:1745</code>。</li>
+    </ol>
+    <h3>关键风险</h3>
+    <ul>
+      <li><strong>单向链路</strong>：PW 的 DNS 上游不能再回指 <code>6053</code> 或 <code>53</code>，否则形成解析环。</li>
+      <li><strong>重复分流</strong>：PassWall 自带的 chinadns-ng 也做国内外分流，与 SmartDNS 重复。两种处理：</li>
+      <li>省事：只让 SmartDNS 做分流，PW 只收到国外域名，chinadns 的“国内判断”基本不会命中，无害；</li>
+      <li>彻底：关掉 PW 内置分流，PW 只保留「通过代理 DNS + 流量代理」。</li>
+      <li><strong>流量捕获</strong>：建议用「绕过中国大陆 IP」或 chnroute 模式，不要依赖 dnsmasq 的 ipset 登记（DNS 已经绕开了 dnsmasq）。</li>
+      <li><strong>检测方式</strong>：<code>nslookup google.com 127.0.0.1</code> 应能解析，且 PW 日志里能看到对应的代理连接。</li>
+    </ul>
+    </section>
+    <section class="card" id="s4">
+      <h2 class="sec">四、两种组合对比</h2>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>维度</th>
+          <th>Clash + SmartDNS</th>
+          <th>PassWall + SmartDNS</th>
+        </tr>
+        <tr>
+          <td>分流归属</td>
+          <td>SmartDNS 分域名，Clash 只扛国外</td>
+          <td>SmartDNS 分域名，PW 只扛国外</td>
+        </tr>
+        <tr>
+          <td>国外解析形态</td>
+          <td>Fake-IP 为主，域名路由最稳</td>
+          <td>真实 IP + chnroute/ipset</td>
+        </tr>
+        <tr>
+          <td>缓存冲突</td>
+          <td>假 IP 需限制 AGH TTL</td>
+          <td>真实 IP，冲突小</td>
+        </tr>
+        <tr>
+          <td>重复分流</td>
+          <td>无（Clash 规则仍会跑一遍）</td>
+          <td>PW 的 chinadns 会重复判断</td>
+        </tr>
+        <tr>
+          <td>调试难度</td>
+          <td>中（fake-ip 映射要理清）</td>
+          <td>中偏高（PW 的 nftset 登记）</td>
+        </tr>
+        <tr>
+          <td>推荐流量模式</td>
+          <td>TUN / Fake-IP</td>
+          <td>绕过大陆 IP</td>
+        </tr>
+      </table>
+    </div>
+    <p>Clash 和 PassWall <strong>不能同时启用</strong>，两者都会抢流量捕获和 DNS 入口。</p>
+    </section>
+    <section class="card" id="s5">
+      <h2 class="sec">五、端口速查</h2>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>组件</th>
+          <th>推荐端口</th>
+          <th>是否对 LAN 暴露</th>
+        </tr>
+        <tr>
+          <td>AGH</td>
+          <td>53（DNS）/ 13800（面板）</td>
+          <td>是 / 按需</td>
+        </tr>
+        <tr>
+          <td>DNSMasq</td>
+          <td>1745</td>
+          <td>否</td>
+        </tr>
+        <tr>
+          <td>SmartDNS</td>
+          <td>6053</td>
+          <td>否（仅本机）</td>
+        </tr>
+        <tr>
+          <td>Clash DNS</td>
+          <td>7874</td>
+          <td>否（仅本机）</td>
+        </tr>
+        <tr>
+          <td>PassWall DNS</td>
+          <td>11400~11499</td>
+          <td>否（仅本机）</td>
+        </tr>
+      </table>
+    </div>
+    </section>
+    <section class="card" id="s6">
+      <h2 class="sec">六、常见故障速查</h2>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>现象</th>
+          <th>可能原因</th>
+          <th>排查</th>
+        </tr>
+        <tr>
+          <td>网页打不开、几秒后恢复</td>
+          <td>上游形成环</td>
+          <td>检查 SmartDNS/Clash/PW 上游是否写了 <code>127.0.0.1:53</code></td>
+        </tr>
+        <tr>
+          <td>时通时不通、DNSMasq 反复重启</td>
+          <td>53 被两个进程抢</td>
+          <td><code>netstat -lntp</code> 看 53 的持有者</td>
+        </tr>
+        <tr>
+          <td>国内网站变慢</td>
+          <td>国内域名走了代理 DNS</td>
+          <td>检查 SmartDNS 国内组与分流规则是否命中</td>
+        </tr>
+        <tr>
+          <td>国外网站无法解析</td>
+          <td>国外组不可达 / 代理未启动</td>
+          <td>逐层测：<code>nslookup google.com 127.0.0.1:6053</code> → <code>127.0.0.1:7874</code>（或 PW 端口）</td>
+        </tr>
+        <tr>
+          <td>改了规则不生效</td>
+          <td>双层缓存</td>
+          <td>清 AGH 缓存 + 重启 SmartDNS，核对 TTL</td>
+        </tr>
+        <tr>
+          <td>客户端统计全是 127.0.0.1</td>
+          <td>AGH 被放到了链路末端</td>
+          <td>必须 AGH 在 53 前端</td>
+        </tr>
+      </table>
+    </div>
+    </section>
+    <section class="card" id="s7">
+      <h2 class="sec">七、选型建议</h2>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>场景</th>
+          <th>推荐组合</th>
+        </tr>
+        <tr>
+          <td>追求省心、规则简单</td>
+          <td>Clash + SmartDNS，Clash 用 TUN + Fake-IP，SmartDNS 管国内优选，AGH 管过滤</td>
+        </tr>
+        <tr>
+          <td>已重度使用 PassWall（规则细、节点多）</td>
+          <td>PassWall + SmartDNS，PW 用「绕过大陆 IP」，SmartDNS 只管国内</td>
+        </tr>
+      </table>
+    </div>
+    <p>原则：<strong>能用一层解决就不要叠三层。</strong> SmartDNS 只有在需要「国内多上游优选、并发查询、DoH 加密」时才值得引入；否则 AGH 自己的上游 + Clash/PW 已经够用。</p>
+    </section>
+  </main>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-11 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+</body>
+</html>

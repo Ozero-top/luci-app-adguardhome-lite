@@ -226,13 +226,13 @@ def parse(md: str) -> str:
 # ---------- 模板拼装 ----------
 
 DEFAULT_CSS = """
-:root { color-scheme: light dark; --fg:#222; --bg:#fff; --code-bg:#f6f8fa; --border:#e5e7eb; --accent:#2563eb; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e5e7eb; --bg:#11151d; --code-bg:#1a2030; --border:#2a3142; --accent:#60a5fa; } }
+:root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); }
 main { max-width: 820px; margin: 40px auto; padding: 0 24px 60px; }
 .doc-head h1 { margin: 0 0 8px; font-size: 28px; }
-.doc-head .meta { color: #6b7280; font-size: 13px; }
+.doc-head .meta { color: var(--muted); font-size: 13px; }
 h1, h2, h3 { color: var(--fg); }
 h2 { margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 22px; }
 h3 { margin: 24px 0 8px; font-size: 17px; }
@@ -242,12 +242,12 @@ li { margin: 3px 0; }
 pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 13px; }
 code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 13px; }
 :not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; }
-blockquote { border-left: 3px solid var(--accent); padding: 2px 14px; margin: 10px 0; color: #6b7280; }
+blockquote { border-left: 3px solid var(--accent); padding: 2px 14px; margin: 10px 0; color: var(--muted); }
 table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 14px; }
 th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 th { background: var(--code-bg); }
 hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
-footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
 """
 
 def read_version() -> str:

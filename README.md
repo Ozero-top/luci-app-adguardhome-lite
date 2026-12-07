@@ -97,8 +97,8 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 **25.12 / apk 系统**（`.ipk` 装不上，下载 `.apk` 安装）：
 
 ```sh
-# 先上传 luci-app-adguardhome-lite-1.3.13-r8.apk 到 /tmp
-apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r8.apk
+# 先上传 luci-app-adguardhome-lite-1.3.13-r11.apk 到 /tmp
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk
 ```
 
 > **注意**：不要用 LuCI「软件包管理器」上传安装这个 `.apk`，它执行的是不带 `--allow-untrusted` 的 `apk add`，会报 `UNTRUSTED signature`。请用上面的命令行安装，无需添加软件源或导入密钥。
@@ -168,6 +168,7 @@ curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite
 - **排除接口 / 客户端**：仅「接管 53」，命中的查询交给 DNSMasq（1745），不进 AdGuard Home、不计入统计。
 - **自定义域名转发**：需要这些域名也走过滤时，把 `server=/域名/IP` 改到 AdGuard Home 的 `[/域名/]IP` 上游写法。
 - **「Clash 串联」已下线**，旧配置在保存或启动时自动迁移为「接管 53 端口」。
+- **配合 SmartDNS**：AdGuard Home 只做过滤与统计，国内外分流交给 SmartDNS（6053），本插件上游填 `127.0.0.1:6053`；与 Clash / PassWall 三件套的链路、端口、Fake-IP 缓存与排障说明见 [SmartDNS 组网设置说明](docs/DNS分流与代理组网方案.md)。
 
 完整链路、检查命令、启动顺序与模式对比见 [DNS 接管方式](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式)。
 
@@ -230,6 +231,7 @@ make package/luci-app-adguardhome-lite/compile V=s
 | 安装、升级与卸载 | [安装与升级](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级) · [卸载与回滚](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/卸载与回滚) |
 | 三步上手与默认配置 | [快速上手](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/快速上手) |
 | DNS 接管、Clash / PassWall 共存 | [DNS 接管方式](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式) |
+| 搭配 SmartDNS 组网（Clash / PassWall） | [DNS 分流与代理组网方案](docs/DNS分流与代理组网方案.md) |
 | 功能与规则档位 | [功能说明](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/功能说明) |
 | 常见问题与排障 | [常见问题](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/常见问题) · [排障手册](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/排障手册) |
 | 完整更新日志 | [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录) |
@@ -241,6 +243,12 @@ make package/luci-app-adguardhome-lite/compile V=s
 ---
 
 ## 更新日志
+
+### 1.3.13-11
+
+- **下拉框更贴合主题**：设置页、过滤规则页等处改为自定义下拉弹层，选中项使用主题色，不再出现系统蓝色高亮
+- **修复登录过期误报**：令牌刷新优先取服务端当前令牌；服务端普通错误不再提示登录过期，轮询失败只提示一次
+- **新增文档**：补充《DNS 分流与代理组网方案》，说明本插件与 Clash / PassWall / SmartDNS 的搭配方式
 
 ### 1.3.13-10
 

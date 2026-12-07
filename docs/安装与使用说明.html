@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>安装与使用说明 · 1.3.13-10</title>
+  <title>安装与使用说明 · 1.3.13-11</title>
 <style>
-:root { color-scheme: light dark; --fg:#222; --bg:#fff; --code-bg:#f6f8fa; --border:#e5e7eb; --accent:#2563eb; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e5e7eb; --bg:#11151d; --code-bg:#1a2030; --border:#2a3142; --accent:#60a5fa; } }
+:root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); }
 main { max-width: 820px; margin: 40px auto; padding: 0 24px 60px; }
 .doc-head h1 { margin: 0 0 8px; font-size: 28px; }
-.doc-head .meta { color: #6b7280; font-size: 13px; }
+.doc-head .meta { color: var(--muted); font-size: 13px; }
 h1, h2, h3 { color: var(--fg); }
 h2 { margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 22px; }
 h3 { margin: 24px 0 8px; font-size: 17px; }
@@ -21,12 +21,12 @@ li { margin: 3px 0; }
 pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 13px; }
 code { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 13px; }
 :not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; }
-blockquote { border-left: 3px solid var(--accent); padding: 2px 14px; margin: 10px 0; color: #6b7280; }
+blockquote { border-left: 3px solid var(--accent); padding: 2px 14px; margin: 10px 0; color: var(--muted); }
 table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 14px; }
 th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 th { background: var(--code-bg); }
 hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
-footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
       <h1>AdGuard Home 管理中心 使用说明</h1>
       <p>本插件负责<strong>安装、DNS 接管、过滤、看护与统计</strong>；更细的高级项仍可在 AdGuard Home 面板中设置。</p>
       <div class="meta">
-        <span>适用版本 <code>1.3.13-10</code></span>
+        <span>适用版本 <code>1.3.13-11</code></span>
         <span>OpenWrt / ImmortalWrt / iStoreOS</span>
       </div>
     </div>
@@ -186,8 +186,8 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     <p class="note">脚本安装不会写入 <code>apk</code> 已安装列表，后续升级和卸载继续用 <code>install.sh</code>。  iStoreOS 25.12 首次使用如提示“未设置密码”，先在 LuCI 设置管理员密码，或 SSH 执行 <code>passwd root</code>。</p>
     <h3>2.4 apk 包安装（25.12+）</h3>
     <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。到 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases">Releases</a> 下载 <code>.apk</code> 安装包，上传到路由器后安装：</p>
-    <pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r8.apk 到 /tmp
-    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r8.apk</code></pre>
+    <pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r11.apk 到 /tmp
+    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk</code></pre>
     <p class="warn"><strong>注意</strong>：不要用 LuCI「软件包管理器」上传安装这个 <code>.apk</code>，它执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>，会报 <code>UNTRUSTED signature</code>。请用上面的命令行安装，无需添加软件源或导入密钥。</p>
     <p>apk 会记住安装记录，升级时下载新版本重复执行即可覆盖安装。</p>
     <p><strong>或添加软件源安装</strong>（一次配置，之后 <code>apk add</code> 直接安装 / 更新）：</p>
@@ -485,11 +485,11 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     python tools/build_run.py      # 离线 .run（含 ipk 与 apk）+ manifest-&lt;版本&gt;.txt</code></pre>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-10_all.ipk</code></li>
-      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-10-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r10.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-10.run</code></li>
-      <li><code>dist/manifest-1.3.13-10.txt</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-11_all.ipk</code></li>
+      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-11-legacy_all.ipk</code></li>
+      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r11.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-11.run</code></li>
+      <li><code>dist/manifest-1.3.13-11.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
@@ -515,6 +515,10 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
         <tr>
           <th>版本</th>
           <th>主要变化</th>
+        </tr>
+        <tr>
+          <td>1.3.13-11</td>
+          <td>下拉框改为自定义弹层，选中项使用主题色，不再出现系统蓝色高亮；修复登录过期误报，轮询失败只提示一次；新增《DNS 分流与代理组网方案》文档</td>
         </tr>
         <tr>
           <td>1.3.13-10</td>
@@ -544,6 +548,6 @@ footer { text-align: center; color: #6b7280; font-size: 12px; padding: 20px; bor
     </ul>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-10 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-11 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
 </body>
 </html>

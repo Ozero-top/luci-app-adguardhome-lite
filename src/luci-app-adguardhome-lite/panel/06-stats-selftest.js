@@ -93,7 +93,7 @@
 			// level 优先：warn 是「提示」，不影响整体结论，不能显示成异常
 			var lv = c.level || (c.ok ? 'ok' : 'fail');
 			var mark = lv === 'ok' ? '正常' : (lv === 'warn' ? '提示' : '异常');
-			var color = lv === 'ok' ? '' : (lv === 'warn' ? '#b8860b' : '#c0392b');
+			var color = lv === 'ok' ? '' : (lv === 'warn' ? 'var(--agh-warning)' : 'var(--agh-danger)');
 			var cls = color ? ' style="color:' + color + '"' : '';
 			return '<li><b' + cls + '>' + mark + ' · ' + esc(c.label) + '</b><br>'
 				+ '<span class="agh-hint">' + esc(c.detail || '') + '</span></li>';
