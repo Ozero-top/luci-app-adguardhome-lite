@@ -106,15 +106,16 @@ apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk
 
 apk 会记住安装记录，升级时重复执行即可覆盖安装，卸载用 `apk del luci-app-adguardhome-lite`（保留配置与内核）。
 
-**添加软件源安装**（一次配置，之后 `apk add` 直接安装 / 更新）：
+**SSH 或路由器终端添加软件源安装**（用 SSH 工具连接，或在 LuCI「终端」里，逐条命令输入即可安装；一次配置，之后 `apk add` 直接安装 / 更新）：
 
 ```sh
 # 1. 导入签名公钥，让 apk 信任该源
 mkdir -p /etc/apk/keys
 curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
 
-# 2. 添加软件源（25.12 的 apk-tools 3 必须指向 packages.adb 文件）
-echo "https://agh.ten-zero.xyz/all/packages.adb" >> /etc/apk/repositories
+# 2. 删除旧的目录写法，写入 packages.adb 软件源
+sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list
+echo "https://agh.ten-zero.xyz/all/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
 
 # 3. 刷新索引并安装
 apk update
