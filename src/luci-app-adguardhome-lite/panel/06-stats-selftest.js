@@ -29,6 +29,8 @@
 				var el = $(keys[k]);
 				if (el) el.textContent = '-';
 			});
+			var pctEl = $('agh-stat-blocked-pct');
+			if (pctEl) pctEl.textContent = '';
 			setStatsAlert(status && status.running === false
 				? '服务未运行，暂无统计数据。'
 				: ((d && d.error) || '统计读取失败。'));
@@ -40,16 +42,12 @@
 			if (el) el.textContent = fmtCount(d[k]);
 		});
 		var blockedEl = $('agh-stat-blocked');
-		if (blockedEl) {
-			blockedEl.textContent = fmtCount(d.blocked);
+		if (blockedEl) blockedEl.textContent = fmtCount(d.blocked);
+		var blockedPctEl = $('agh-stat-blocked-pct');
+		if (blockedPctEl) {
 			var q = Number(d.queries) || 0;
 			var b = Number(d.blocked) || 0;
-			if (q > 0) {
-				var pctEl = document.createElement('span');
-				pctEl.className = 'agh-metric-pct';
-				pctEl.textContent = Math.round(b * 100 / q) + '%';
-				blockedEl.appendChild(pctEl);
-			}
+			blockedPctEl.textContent = q > 0 ? Math.round(b * 100 / q) + '%' : '';
 		}
 		var adultEl = $('agh-stat-adult');
 		if (adultEl) {
