@@ -58,6 +58,10 @@ html.agh-dark .agh-card.agh-card-stats{background:#1e2c22;border-color:#3e6a49}
 	color:var(--agh-strong);
 	font-variant-numeric:tabular-nums;
 }
+.agh-metric-pct{
+	font-size:10.5px;font-weight:600;color:var(--agh-muted);
+	margin-left:3px;white-space:nowrap;
+}
 .agh-metric-label{margin-top:1px;font-size:10.5px;color:var(--agh-muted)}
 /* 过滤统计卡头部压缩，使卡片总高与右栏“服务控制”对齐 */
 .agh-card-stats .agh-card-head{margin-bottom:8px}
