@@ -188,20 +188,20 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。到 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases">Releases</a> 下载 <code>.apk</code> 安装包，上传到路由器后安装：</p>
     <pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r11.apk 到 /tmp
     apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk</code></pre>
-    <p class="warn"><strong>注意</strong>：不要用 LuCI「软件包管理器」上传安装这个 <code>.apk</code>，它执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>，会报 <code>UNTRUSTED signature</code>。请用上面的命令行安装，无需添加软件源或导入密钥。</p>
+    <p class="warn"><strong>注意</strong>：LuCI「软件包管理器」上传安装执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>。未导入公钥时会报 <code>UNTRUSTED signature</code>；先按下方导入公钥后即可直接上传安装，也无需添加软件源。</p>
     <p>apk 会记住安装记录，升级时下载新版本重复执行即可覆盖安装。</p>
     <p><strong>或添加软件源安装</strong>（一次配置，之后 <code>apk add</code> 直接安装 / 更新）：</p>
     <pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源
     mkdir -p /etc/apk/keys
     curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
 
-    # 2. 添加软件源
-    echo &quot;https://agh.ten-zero.xyz/all&quot; &gt;&gt; /etc/apk/repositories
+    # 2. 添加软件源（25.12 的 apk-tools 3 必须指向 packages.adb 文件）
+    echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories
 
     # 3. 刷新索引并安装
     apk update
     apk add luci-app-adguardhome-lite</code></pre>
-    <p class="note">也可在 LuCI「软件包」页的软件源里新增 <code>https://agh.ten-zero.xyz/all</code>，公钥仍需先按第 1 步导入。</p>
+    <p class="note">也可在 LuCI「软件包」页的软件源里新增 <code>https://agh.ten-zero.xyz/all/packages.adb</code>，公钥仍需先按第 1 步导入。</p>
     <p>常用命令：</p>
     <pre><code class="language-sh">apk info luci-app-adguardhome-lite             # 查看已安装版本
     apk del luci-app-adguardhome-lite              # 卸载，保留配置与内核</code></pre>

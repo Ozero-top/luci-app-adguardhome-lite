@@ -102,7 +102,7 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk
 ```
 
-> **注意**：不要用 LuCI「软件包管理器」上传安装这个 `.apk`，它执行的是不带 `--allow-untrusted` 的 `apk add`，会报 `UNTRUSTED signature`。请用上面的命令行安装，无需添加软件源或导入密钥。
+> **注意**：LuCI「软件包管理器」上传安装执行的是不带 `--allow-untrusted` 的 `apk add`。未导入公钥时会报 `UNTRUSTED signature`；先按下方导入公钥后即可直接上传安装，也无需添加软件源。
 
 apk 会记住安装记录，升级时重复执行即可覆盖安装，卸载用 `apk del luci-app-adguardhome-lite`（保留配置与内核）。
 
@@ -113,15 +113,15 @@ apk 会记住安装记录，升级时重复执行即可覆盖安装，卸载用 
 mkdir -p /etc/apk/keys
 curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
 
-# 2. 添加软件源
-echo "https://agh.ten-zero.xyz/all" >> /etc/apk/repositories
+# 2. 添加软件源（25.12 的 apk-tools 3 必须指向 packages.adb 文件）
+echo "https://agh.ten-zero.xyz/all/packages.adb" >> /etc/apk/repositories
 
 # 3. 刷新索引并安装
 apk update
 apk add luci-app-adguardhome-lite
 ```
 
-> 也可在 LuCI「软件包」页的软件源里新增 `https://agh.ten-zero.xyz/all`，公钥仍需先按第 1 步导入。
+> 也可在 LuCI「软件包」页的软件源里新增 `https://agh.ten-zero.xyz/all/packages.adb`，公钥仍需先按第 1 步导入。
 
 不便传文件时也可用脚本安装（OpenWrt 23.05 / 24.10 同样可用）：
 
