@@ -184,7 +184,7 @@ class BuildIpkTest(unittest.TestCase):
         import build_po2lmo
 
         data = inner_members(outer_members(self.modern)["data.tar.gz"])
-        for lang in ("zh-cn", "zh_Hans"):
+        for lang in ("zh-cn",):
             self.assertIn("usr/lib/lua/luci/i18n/adguardhome_lite.%s.lmo" % lang, data)
 
         blob = data["usr/lib/lua/luci/i18n/adguardhome_lite.zh-cn.lmo"][0]

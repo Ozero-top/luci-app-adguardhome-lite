@@ -2,26 +2,26 @@
    视觉目标：iOS 26 Liquid Glass + HIG 排版，主对象为「防护环」 */
 
 :root {
-  --bg: #0a0e14;
-  --bg-glow-1: rgba(47, 227, 161, 0.13);
-  --bg-glow-2: rgba(90, 140, 255, 0.1);
-  --surface: rgba(255, 255, 255, 0.075);
-  --surface-2: rgba(255, 255, 255, 0.14);
-  --surface-3: rgba(255, 255, 255, 0.2);
-  --stroke: rgba(255, 255, 255, 0.13);
-  --stroke-strong: rgba(255, 255, 255, 0.22);
-  --edge: rgba(255, 255, 255, 0.07);
-  --txt: #f2f6f9;
-  --txt-2: rgba(242, 246, 249, 0.74);
-  --txt-3: rgba(242, 246, 249, 0.48);
-  --mint: #3df0ae;
-  --mint-deep: #17c98b;
-  --mint-ink: #04231a;
-  --mint-soft: rgba(61, 240, 174, 0.18);
-  --blue: #7db4ff;
-  --amber: #ffcb63;
-  --red: #ff8b8b;
-  --ring-track: rgba(255, 255, 255, 0.12);
+  --bg: #0d1711;
+  --bg-glow-1: rgba(48, 189, 25, 0.13);
+  --bg-glow-2: rgba(221, 231, 223, 0.05);
+  --surface: rgba(221, 231, 223, 0.075);
+  --surface-2: rgba(221, 231, 223, 0.14);
+  --surface-3: rgba(221, 231, 223, 0.2);
+  --stroke: rgba(221, 231, 223, 0.13);
+  --stroke-strong: rgba(221, 231, 223, 0.22);
+  --edge: rgba(221, 231, 223, 0.07);
+  --txt: #e3ede6;
+  --txt-2: rgba(227, 237, 230, 0.74);
+  --txt-3: rgba(227, 237, 230, 0.48);
+  --mint: #30bd19;
+  --mint-deep: #22a10f;
+  --mint-ink: #06170a;
+  --mint-soft: rgba(48, 189, 25, 0.18);
+  --blue: #9cc9a6;
+  --amber: #e8b072;
+  --red: #f2726a;
+  --ring-track: rgba(221, 231, 223, 0.12);
   --shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
   --r-xl: 26px;
   --r-l: 18px;
@@ -34,27 +34,27 @@
 }
 
 html[data-theme="light"] {
-  --bg: #eceee9;
-  --bg-glow-1: rgba(15, 174, 123, 0.16);
-  --bg-glow-2: rgba(43, 111, 224, 0.12);
+  --bg: #dde7df;
+  --bg-glow-1: rgba(48, 189, 25, 0.14);
+  --bg-glow-2: rgba(27, 65, 45, 0.08);
   --surface: rgba(255, 255, 255, 0.72);
   --surface-2: rgba(255, 255, 255, 0.95);
   --surface-3: #ffffff;
-  --stroke: rgba(16, 20, 24, 0.1);
-  --stroke-strong: rgba(16, 20, 24, 0.2);
+  --stroke: rgba(27, 65, 45, 0.1);
+  --stroke-strong: rgba(27, 65, 45, 0.2);
   --edge: rgba(255, 255, 255, 0.85);
-  --txt: #0b1015;
-  --txt-2: rgba(11, 16, 21, 0.64);
-  --txt-3: rgba(11, 16, 21, 0.42);
-  --mint: #0fae7b;
-  --mint-deep: #0a8f65;
+  --txt: #1b412d;
+  --txt-2: rgba(27, 65, 45, 0.64);
+  --txt-3: rgba(27, 65, 45, 0.42);
+  --mint: #1b412d;
+  --mint-deep: #122b1e;
   --mint-ink: #ffffff;
-  --mint-soft: rgba(15, 174, 123, 0.14);
-  --blue: #2b6fe0;
-  --amber: #a86a00;
-  --red: #c33a34;
-  --ring-track: rgba(16, 20, 24, 0.1);
-  --shadow: 0 20px 44px rgba(20, 26, 32, 0.1);
+  --mint-soft: rgba(27, 65, 45, 0.14);
+  --blue: #4f6657;
+  --amber: #8a5a00;
+  --red: #a32b22;
+  --ring-track: rgba(27, 65, 45, 0.1);
+  --shadow: 0 20px 44px rgba(27, 65, 45, 0.1);
 }
 
 * { box-sizing: border-box; }
@@ -617,11 +617,11 @@ html[data-theme="light"] .seg-ctl__item.is-active {
   flex: none;
 }
 
-.pill--ok { background: var(--mint-soft); border-color: rgba(61, 240, 174, 0.32); color: var(--mint); }
+.pill--ok { background: var(--mint-soft); border-color: rgba(48, 189, 25, 0.32); color: var(--mint); }
 .pill--warn { background: rgba(255, 203, 99, 0.18); border-color: rgba(255, 203, 99, 0.32); color: var(--amber); }
 .pill--bad { background: rgba(255, 139, 139, 0.18); border-color: rgba(255, 139, 139, 0.32); color: var(--red); }
 
-html[data-theme="light"] .pill--ok { border-color: rgba(15, 174, 123, 0.28); }
+html[data-theme="light"] .pill--ok { border-color: rgba(27, 65, 45, 0.28); }
 html[data-theme="light"] .pill--warn { background: rgba(168, 106, 0, 0.12); border-color: rgba(168, 106, 0, 0.24); }
 html[data-theme="light"] .pill--bad { background: rgba(195, 58, 52, 0.1); border-color: rgba(195, 58, 52, 0.24); }
 
@@ -654,7 +654,7 @@ html[data-theme="light"] .pill--bad { background: rgba(195, 58, 52, 0.1); border
   height: 240px;
   right: -86px;
   top: -110px;
-  background: radial-gradient(circle, rgba(61, 240, 174, 0.34), transparent 66%);
+  background: radial-gradient(circle, rgba(48, 189, 25, 0.34), transparent 66%);
   pointer-events: none;
 }
 
@@ -693,7 +693,7 @@ html[data-theme="light"] .pill--bad { background: rgba(195, 58, 52, 0.1); border
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
-  filter: drop-shadow(0 0 18px rgba(61, 240, 174, 0.42));
+  filter: drop-shadow(0 0 18px rgba(48, 189, 25, 0.42));
 }
 
 .ring__inner {
@@ -837,9 +837,9 @@ html[data-theme="light"] .notice--bad { background: rgba(195, 58, 52, 0.08); col
 .btn:active { transform: scale(0.975); }
 
 .btn--primary {
-  background: linear-gradient(180deg, #46f2b6, #14c184);
-  color: #03221a;
-  box-shadow: 0 10px 28px rgba(23, 201, 139, 0.34), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+  background: linear-gradient(180deg, #30bd19, #28a514);
+  color: #06170a;
+  box-shadow: 0 10px 28px rgba(48, 189, 25, 0.34), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
 }
 
 .btn--ghost {
@@ -990,9 +990,9 @@ html[data-theme="light"] .btn--danger { background: rgba(195, 58, 52, 0.08); col
   border-radius: 20px;
   display: grid;
   place-items: center;
-  background: linear-gradient(155deg, #46f2b6, #0e9c6c);
-  color: #03221a;
-  box-shadow: 0 18px 44px rgba(23, 201, 139, 0.38), 0 1px 0 rgba(255, 255, 255, 0.55) inset;
+  background: linear-gradient(155deg, #24563b, #1b412d);
+  color: #30bd19;
+  box-shadow: 0 18px 44px rgba(48, 189, 25, 0.38), 0 1px 0 rgba(255, 255, 255, 0.55) inset;
   margin-bottom: 16px;
 }
 

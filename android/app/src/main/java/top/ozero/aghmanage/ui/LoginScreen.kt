@@ -221,17 +221,17 @@ private fun LoginHero() {
     }
 }
 
-/** 应用图标：薄荷渐变圆角块 + 盾牌勾选，与预览稿的 app-mark 一致。 */
+/** 应用图标：森林渐变圆角块 + 亮绿盾牌勾选，与预览稿的 app-mark 一致。 */
 @Composable
 private fun AppMark() {
     val shape = RoundedCornerShape(20.dp)
-    val glow = Color(0x6117C98B)
+    val glow = Color(0x6130BD19)
     Box(
         modifier = Modifier
             .size(72.dp)
             .shadow(18.dp, shape, ambientColor = glow, spotColor = glow)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF46F2B6), Color(0xFF0E9C6C)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF24563B), Color(0xFF1B412D)))),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(36.dp)) {
@@ -265,7 +265,7 @@ private fun AppMark() {
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )
-            val ink = Color(0xFF03221A)
+            val ink = Color(0xFF30BD19)
             drawPath(shield, ink, style = stroke)
             drawPath(check, ink, style = stroke)
         }
