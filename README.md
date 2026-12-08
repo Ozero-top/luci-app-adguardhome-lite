@@ -5,7 +5,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 > 插件只负责「装内核、接 DNS、看状态」；更细的过滤与高级项仍由 AdGuard Home 面板管理。
 
 <div align=center>
-<img src="https://ozero.top/media/2026/12/6b0da00223d1a8.85461913.png" width="1100" height="782">
+<img src="https://ozero.top/media/2026/12/6b17f537863415.90682401.png" width="1100" height="781">
 </div>
 
 ## 目录
