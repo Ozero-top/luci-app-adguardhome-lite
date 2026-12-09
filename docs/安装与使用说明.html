@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>安装与使用说明 · 1.3.13-12</title>
+  <title>安装与使用说明 · 1.3.13-13</title>
 <style>
 :root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
@@ -35,7 +35,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <h1>AdGuard Home 管理中心 使用说明</h1>
       <p>本插件负责<strong>安装、DNS 接管、过滤、看护与统计</strong>；更细的高级项仍可在 AdGuard Home 面板中设置。</p>
       <div class="meta">
-        <span>适用版本 <code>1.3.13-12</code></span>
+        <span>适用版本 <code>1.3.13-13</code></span>
         <span>OpenWrt / ImmortalWrt / iStoreOS</span>
       </div>
     </div>
@@ -186,8 +186,8 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p class="note">脚本安装不会写入 <code>apk</code> 已安装列表，后续升级和卸载继续用 <code>install.sh</code>。  iStoreOS 25.12 首次使用如提示“未设置密码”，先在 LuCI 设置管理员密码，或 SSH 执行 <code>passwd root</code>。</p>
     <h3>2.4 apk 包安装（25.12+）</h3>
     <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。到 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases">Releases</a> 下载 <code>.apk</code> 安装包，上传到路由器后安装：</p>
-    <pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r11.apk 到 /tmp
-    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk</code></pre>
+    <pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r13.apk 到 /tmp
+    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r13.apk</code></pre>
     <p class="warn"><strong>注意</strong>：LuCI「软件包管理器」上传安装执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>。未导入公钥时会报 <code>UNTRUSTED signature</code>；先按下方导入公钥后即可直接上传安装，也无需添加软件源。</p>
     <p>apk 会记住安装记录，升级时下载新版本重复执行即可覆盖安装。</p>
     <p><strong>SSH 或路由器终端添加软件源安装</strong>（用 SSH 工具连接，或在 LuCI「终端」里，逐条命令输入即可安装；一次配置，之后 <code>apk add</code> 直接安装 / 更新）：</p>
@@ -486,11 +486,11 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     python tools/build_run.py      # 离线 .run（含 ipk 与 apk）+ manifest-&lt;版本&gt;.txt</code></pre>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-12_all.ipk</code></li>
-      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-12-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r12.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-12.run</code></li>
-      <li><code>dist/manifest-1.3.13-12.txt</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-13_all.ipk</code></li>
+      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-13-legacy_all.ipk</code></li>
+      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r13.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-13.run</code></li>
+      <li><code>dist/manifest-1.3.13-13.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
@@ -516,6 +516,10 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
         <tr>
           <th>版本</th>
           <th>主要变化</th>
+        </tr>
+        <tr>
+          <td>1.3.13-13</td>
+          <td>设置页排版重整：启用开关与 DNS 接管方式各占一行，端口/监听地址/更新通道/反代、接口/安装位置/工作目录/布局分两行四列；启用与缓存开关加线框、缓存两开关并排并以竖线分隔；修改密码、统计与日志保留两卡字段改为一行并排，密码框补充占位提示</td>
         </tr>
         <tr>
           <td>1.3.13-12</td>
@@ -553,6 +557,6 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </ul>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-12 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-13 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
 </body>
 </html>

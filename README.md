@@ -98,8 +98,8 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 **25.12 / apk 系统**（`.ipk` 装不上，下载 `.apk` 安装）：
 
 ```sh
-# 先上传 luci-app-adguardhome-lite-1.3.13-r11.apk 到 /tmp
-apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r11.apk
+# 先上传 luci-app-adguardhome-lite-1.3.13-r13.apk 到 /tmp
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r13.apk
 ```
 
 > **注意**：LuCI「软件包管理器」上传安装执行的是不带 `--allow-untrusted` 的 `apk add`。未导入公钥时会报 `UNTRUSTED signature`；先按下方导入公钥后即可直接上传安装，也无需添加软件源。
@@ -245,6 +245,12 @@ make package/luci-app-adguardhome-lite/compile V=s
 ---
 
 ## 更新日志
+
+### 1.3.13-13
+
+- **设置页排版重整**：启用开关与 DNS 接管方式各占一整行，端口/监听地址/更新通道/反代、接口/安装位置/工作目录/布局分两行四列
+- **开关分组更清晰**：启用开关行与 DNS 缓存两个开关加上线框，缓存两开关并排并以竖线分隔
+- **并排紧凑**：修改密码、统计与日志保留两卡内的输入项改为一行并排；密码框补充灰色占位提示
 
 ### 1.3.13-12
 

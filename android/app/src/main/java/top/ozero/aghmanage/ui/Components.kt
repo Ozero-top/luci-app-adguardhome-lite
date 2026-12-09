@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 /** 操作结果用 Toast 提示，避免提示只停留在页面顶部而被忽略。 */
 @Composable
@@ -651,12 +655,18 @@ fun channelLabel(value: String): String = when (value) {
 
 fun formatNumber(value: Long): String = String.format("%,d", value)
 
+private val queryTimePattern = Regex("""^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})""")
+
 fun formatQueryTime(raw: String): String {
-    // 只保留时分秒，日期由分组展示，避免长串挤占域名
-    val time = when {
-        raw.length >= 19 && raw[10] == 'T' -> raw.substring(11, 19)
-        raw.length >= 19 && raw[10] == ' ' -> raw.substring(11, 19)
-        else -> raw
+    // AGH 返回的是 UTC 时间（结尾带 Z），换算成本地时区后只保留时分秒
+    val match = queryTimePattern.find(raw.trim()) ?: return raw
+    val (year, month, day, hour, minute, second) = match.destructured
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(
+            year.toInt(), month.toInt() - 1, day.toInt(),
+            hour.toInt(), minute.toInt(), second.toInt()
+        )
     }
-    return time
+    return SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(utc.time)
 }
