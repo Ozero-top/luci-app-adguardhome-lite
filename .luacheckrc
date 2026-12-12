@@ -10,6 +10,7 @@ globals = {
     "action_yaml_get", "action_yaml_save",
     "action_filters_get", "action_filters_save",
     "action_settings_get", "action_settings_save",
+    "action_backup_export", "action_backup_import",
     "action_logs", "action_querylog_get", "action_retention_save",
     "action_legacy_scan", "action_legacy_clean",
     "action_session", "action_password", "action_service",

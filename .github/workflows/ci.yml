@@ -88,12 +88,13 @@ jobs:
           python tools/build_apk.py
           test -n "$(ls dist/luci-app-adguardhome-lite-*.apk)"
           python - <<'PY'
-          import glob, zipfile
+          import glob
+          # apk v3 是带 ADBd 魔数的签名包，不再是 zip，这里只校验魔数与非空
           for path in glob.glob("dist/luci-app-adguardhome-lite-*.apk"):
-              with zipfile.ZipFile(path) as z:
-                  names = z.namelist()
-              assert ".PKGINFO" in names, "%s 缺少 .PKGINFO" % path
-              print("%s OK（%d 个条目）" % (path, len(names)))
+              with open(path, "rb") as f:
+                  head = f.read(4)
+              assert head == b"ADBd", "%s 缺少 ADBd 魔数" % path
+              print("%s OK（apk v3 包）" % path)
           PY
 
       - uses: actions/upload-artifact@v4
