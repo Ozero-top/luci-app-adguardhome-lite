@@ -24,10 +24,19 @@ jobs:
             echo "TAG=$TAG" >> "$GITHUB_ENV"
           fi
           mkdir -p assets
-          # publish 事件可能先于资产上传触发，先等资产就绪再下载
-          n=0
-          while [ "$(gh release view "$TAG" --json assets -q '.assets | length')" = "0" ] && [ "$n" -lt 30 ]; do
-            n=$((n + 1))
+          # publish 事件可能先于资产上传触发：资产是逐个上传的，只等「有资产」会漏掉后到的，
+          # 这里等数量连续 3 次不变（最多 60 次）再下载，避免同步出残缺的 dist 分支
+          prev=-1
+          stable=0
+          for i in $(seq 1 60); do
+            cur=$(gh release view "$TAG" --json assets -q '.assets | length')
+            if [ "$cur" = "$prev" ] && [ "$cur" -gt 0 ]; then
+              stable=$((stable + 1))
+              [ "$stable" -ge 3 ] && break
+            else
+              stable=0
+            fi
+            prev=$cur
             sleep 2
           done
           gh release download "$TAG" -D assets --clobber
