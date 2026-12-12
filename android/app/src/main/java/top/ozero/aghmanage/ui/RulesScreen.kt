@@ -593,7 +593,6 @@ private fun sourceLabel(url: String): String {
     fun isHost(name: String) = host == name || host.endsWith(".$name")
     return when {
         isHost("cdn.jsdelivr.net") -> "jsDelivr"
-        isHost("agh.ozero.top") -> "作者自建"
         Regex("(^|\\.)gh-?proxy(\\.|$)").containsMatchIn(host) ||
             Regex("(^|\\.)ghfast(\\.|$)").containsMatchIn(host) -> "GitHub 反代"
         isHost("github.com") || isHost("githubusercontent.com") -> "GitHub 直连"

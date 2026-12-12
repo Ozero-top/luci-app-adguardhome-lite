@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>DNS分流与代理组网方案 · 1.3.13-13</title>
+  <title>DNS分流与代理组网方案 · 1.3.13-14</title>
 <style>
 :root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
@@ -26,6 +26,11 @@ table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 14px;
 th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 th { background: var(--code-bg); }
 hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+.code-block { position: relative; margin: 10px 0; }
+.code-block pre { margin: 0; padding-right: 76px; }
+.copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 12px; cursor: pointer; }
+.copy:hover { color: var(--fg); }
+.copy.done { border-color: var(--accent); color: var(--accent); }
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
 </style>
 </head>
@@ -64,17 +69,17 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </div>
     <p><strong>全链路只有一个进程监听 53（AdGuard Home）——这是判断配置有没有配错的唯一判据。</strong></p>
     <p>检查命令：</p>
-    <pre><code class="language-sh">netstat -lntp | grep -E ':(53|1745|6053|7874)\b'</code></pre>
+    <div class="code-block"><pre><code class="language-sh">netstat -lntp | grep -E ':(53|1745|6053|7874)\b'</code></pre><button class="copy" type="button">复制</button></div>
     <p>本项目不需要改代码，用现有的「接管 53 + 自定义上游」就能接入。SmartDNS 负责分流的域名清单由 SmartDNS 自己维护，本项目不参与。</p>
     </section>
     <section class="card" id="s2">
       <h2 class="sec">二、组合一：项目 + Clash + SmartDNS</h2>
-    <pre><code class="language-">客户端 → AGH:53（过滤/统计）
+    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）
               → SmartDNS:6053（域名分流）
                    ├─ 国内组 → 223.5.5.5 / 119.29.29.29
                    └─ 国外组 → Clash DNS:7874（Fake-IP）
                                  → Clash 代理 → 真实 DoH
-    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre>
+    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
     <h3>端口分配</h3>
     <div class="table-wrap">
       <table>
@@ -129,12 +134,12 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </section>
     <section class="card" id="s3">
       <h2 class="sec">三、组合二：项目 + PassWall + SmartDNS</h2>
-    <pre><code class="language-">客户端 → AGH:53（过滤/统计）
+    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）
               → SmartDNS:6053（域名分流）
                    ├─ 国内组 → 223.5.5.5 / 119.29.29.29
                    └─ 国外组 → PassWall DNS:114xx
                                  → dns2socks / 代理 → 真实 DNS
-    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre>
+    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
     <h3>端口分配</h3>
     <div class="table-wrap">
       <table>
@@ -326,6 +331,35 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p>原则：<strong>能用一层解决就不要叠三层。</strong> SmartDNS 只有在需要「国内多上游优选、并发查询、DoH 加密」时才值得引入；否则 AGH 自己的上游 + Clash/PW 已经够用。</p>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-13 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-14 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.copy');
+  Array.prototype.forEach.call(buttons, function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentNode.querySelector('pre');
+      var text = pre ? pre.textContent : '';
+      var done = function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { /* 忽略 */ }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>

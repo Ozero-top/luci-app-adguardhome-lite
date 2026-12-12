@@ -62,6 +62,58 @@ class VersionSourceTest(unittest.TestCase):
         self.assertIn(expected, build_run.MODERN)
         self.assertIn(expected, build_run.OUTPUT)
 
+    def test_docs_mention_current_version(self):
+        """文档里的「适用版本」与构建产物清单必须跟着 VERSION 走。"""
+        doc = (ROOT / "docs" / "安装与使用说明.md").read_text(encoding="utf-8")
+        self.assertIn("适用版本：`%s`" % version_text(), doc, "docs 适用版本与 VERSION 不一致")
+
+        base, release = version_text().rsplit("-", 1)
+        apk = "%s-r%s" % (base, release)
+        self.assertIn("luci-app-adguardhome-lite_%s_all.ipk" % version_text(), doc)
+        self.assertIn("luci-app-adguardhome-lite-%s.apk" % apk, doc)
+        self.assertIn("manifest-%s.txt" % version_text(), doc)
+
+    def test_readme_apk_example_matches_version(self):
+        """README 的 apk 安装示例不能落后于 VERSION。"""
+        base, release = version_text().rsplit("-", 1)
+        apk = "%s-r%s" % (base, release)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("luci-app-adguardhome-lite-%s.apk" % apk, readme)
+
+    def test_install_sh_help_mentions_version(self):
+        script = (ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertGreaterEqual(
+            script.count(version_text()), 2, "install.sh 的默认版本提示应与 VERSION 一致"
+        )
+
+    def test_bump_version_skips_history(self):
+        """升版脚本不能改动版本记录表格与更新日志标题。"""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        text = (
+            "### 1.3.13-13\n"
+            "| 1.3.13-13 | 说明 |\n"
+            "apk add /tmp/luci-app-adguardhome-lite-1.3.13-r13.apk\n"
+            "VERSION=\"1.3.13-13\"\n"
+        )
+        new_text, count = bump_version.replace_in_text(text, "1.3.13-13", "1.3.13-14")
+        self.assertEqual(count, 2, "只应替换安装命令与 VERSION 赋值两行")
+        self.assertIn("### 1.3.13-13", new_text)
+        self.assertIn("| 1.3.13-13 |", new_text)
+        self.assertIn("luci-app-adguardhome-lite-1.3.13-r14.apk", new_text)
+        self.assertIn('VERSION="1.3.13-14"', new_text)
+
+    def test_bump_version_apk_form(self):
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        self.assertEqual(bump_version.version_forms("1.3.13-14"), ("1.3.13-14", "1.3.13-r14"))
+
 
 if __name__ == "__main__":
     unittest.main()

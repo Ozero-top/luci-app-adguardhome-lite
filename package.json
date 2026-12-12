@@ -1,0 +1,17 @@
+{
+  "name": "luci-app-adguardhome-lite",
+  "private": true,
+  "version": "0.0.0",
+  "description": "前端源码（panel/ 分片）的格式化与静态检查工具链，仅用于开发，不随插件安装",
+  "scripts": {
+    "build": "python tools/build_panel.py",
+    "lint": "python tools/build_panel.py && eslint src/luci-app-adguardhome-lite/htdocs/luci-static/resources/adguardhome-lite/panel.js",
+    "format": "prettier --write \"src/luci-app-adguardhome-lite/panel/css/*.css\"",
+    "format:check": "prettier --check \"src/luci-app-adguardhome-lite/panel/css/*.css\""
+  },
+  "devDependencies": {
+    "eslint": "^9.15.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3"
+  }
+}

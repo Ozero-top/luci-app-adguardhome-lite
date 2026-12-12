@@ -52,6 +52,41 @@ class BuildDocsTest(unittest.TestCase):
         self.assertIn("<footer>", html)
         self.assertIn("1.0.0", html)
 
+    def test_dist_copies_match_docs(self):
+        """dist 发布文档与 docs 产物必须一字不差（都由 docs/*.md 生成）。"""
+        for stem in sorted(bd.DIST_DOCS):
+            src = ROOT / "docs" / (stem + ".html")
+            dst = ROOT / "dist" / (stem + ".html")
+            if not dst.exists():
+                continue  # dist 不进仓库，本地没有就跳过
+            self.assertTrue(src.exists(), "docs/%s.html 缺失，请先跑 build_docs.py" % stem)
+            self.assertEqual(
+                src.read_text(encoding="utf-8").replace("\r\n", "\n"),
+                dst.read_text(encoding="utf-8").replace("\r\n", "\n"),
+                "dist/%s.html 与 docs 版本不同步，请重新跑 build_docs.py" % stem,
+            )
+
+    def test_command_doc_has_copy_button(self):
+        """安装命令页面向聊天转发，每个代码块都要有复制按钮。"""
+        md_path = ROOT / "docs" / "安装命令.md"
+        html = bd.build_html(md_path, None, "1.0.0")
+        self.assertIn('class="copy"', html)
+        self.assertIn("navigator.clipboard", html)
+        self.assertGreaterEqual(html.count('class="code-block"'), 5)
+
+    def test_changelog_exists(self):
+        changelog = ROOT / "CHANGELOG.md"
+        self.assertTrue(changelog.exists(), "缺少 CHANGELOG.md")
+        text = changelog.read_text(encoding="utf-8")
+        self.assertIn("## " + bd.read_version(), text, "CHANGELOG 缺少当前版本的条目")
+
+    def test_license_exists(self):
+        license_file = ROOT / "LICENSE"
+        self.assertTrue(license_file.exists(), "缺少 LICENSE")
+        text = license_file.read_text(encoding="utf-8")
+        self.assertIn("GNU GENERAL PUBLIC LICENSE", text)
+        self.assertIn("Version 3", text)
+
     def test_self_check_roundtrip(self):
         tmp = Path(tempfile.mkdtemp(prefix="bd_test_"))
         md = tmp / "smoke.md"

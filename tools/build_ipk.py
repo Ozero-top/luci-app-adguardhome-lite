@@ -143,8 +143,8 @@ def stage_data(src_root: str, staging: str):
 
     # panel.js / panel.css 由 panel/ 分片拼装而成，打包时重新生成，避免把过期产物装进包里
     static_dir = os.path.join(staging, "www", "luci-static", "resources", "adguardhome-lite")
-    for name, text in (("panel.js", build_panel.assemble(src_root)),
-                       ("panel.css", build_panel.assemble_css(src_root))):
+    for name, text in (("panel.js", build_panel.built_js(src_root)),
+                       ("panel.css", build_panel.built_css(src_root))):
         dst = os.path.join(static_dir, name)
         with open(dst, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)

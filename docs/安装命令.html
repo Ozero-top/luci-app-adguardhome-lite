@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>安装命令 · 1.3.13-14</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#f3eddf;--surface:#fffdf7;--text:#2f3b2a;--muted:#6f7566;--border:#e2d8c2;--primary:#4f7d3a;--primary-soft:#e9f0df;--code-bg:#2f3b2a;--code-text:#eef3e6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{margin:0;padding:40px 20px 72px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;background:radial-gradient(ellipse 55% 45% at 10% 0%,rgba(111,154,78,.16),transparent 62%),radial-gradient(ellipse 50% 40% at 92% 4%,rgba(200,164,90,.14),transparent 62%),linear-gradient(160deg,#f7f3e8 0%,#f3eddf 50%,#ede6d5 100%);color:var(--text);line-height:1.7}
+main{width:min(820px,100%);margin:0 auto}
+.doc-head h1{font-size:1.5rem;letter-spacing:-.02em;margin:0 0 6px}
+.doc-head p{margin:0 0 24px;color:var(--muted);font-size:.9rem}
+.doc-head .meta{margin:-16px 0 24px;color:#9aa18f;font-size:.8rem}
+.doc-head .meta span{display:inline-block;margin-right:12px}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:0 14px 36px -30px rgba(61,80,49,.5)}
+h2.sec{font-size:1.02rem;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2.sec::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--primary);flex:none}
+h3{font-size:.92rem;margin:14px 0 6px}
+p{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
+p:last-child{margin-bottom:0}
+b,strong{color:var(--text)}
+code{font-family:var(--mono);font-size:.86em;background:#eee7d5;color:#3c4a33;padding:2px 6px;border-radius:5px}
+ul,ol{margin:0 0 6px;padding-left:20px;font-size:.9rem;color:var(--muted)}
+li{margin:5px 0}
+.code-block{position:relative;margin:8px 0 14px}
+.code-block:last-child{margin-bottom:0}
+pre{margin:0;padding:12px 88px 12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;background:var(--code-bg);color:var(--code-text);border-radius:10px;font-family:var(--mono);font-size:.82rem;line-height:1.6}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.copy{position:absolute;top:8px;right:8px;padding:5px 10px;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:rgba(255,255,255,.1);color:#eef3e6;font-size:12px;cursor:pointer;transition:background .2s}
+.copy:hover{background:rgba(255,255,255,.2)}
+.copy.done{background:var(--primary);border-color:var(--primary);color:#fff}
+.note,.tip,.warn,.faq{margin-top:12px;border-left:3px solid var(--primary);background:var(--primary-soft);border-radius:0 10px 10px 0;padding:9px 13px;font-size:.86rem;color:#3c4a33}
+.warn{border-left-color:#c98a3a;background:#f7ead4;color:#6b4a1f}
+.table-wrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+th{background:var(--primary-soft)}
+footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
+</style>
+</head>
+<body>
+  <main>
+    <div class="doc-head">
+      <h1>AdGuard Home 助手 · 安装命令</h1>
+      <p>照着做，三步装好：<strong>① 连上路由器终端 → ② 选一种方式复制命令 → ③ 粘贴回车</strong>。</p>
+      <div class="meta">
+        <span>适用版本 <code>1.3.13-14</code></span>
+        <span>OpenWrt / ImmortalWrt / iStoreOS 22.03 – 25.12</span>
+      </div>
+    </div>
+    <section class="card" id="s1">
+      <h2 class="sec">第 1 步 · 先连上路由器终端</h2>
+    <p>下面所有命令都要在<strong>路由器自己的终端</strong>里执行，<strong>不是在电脑的 CMD / PowerShell</strong>。任选一种方式连进去：</p>
+    <ul>
+      <li><strong>SSH 工具</strong>：Windows 用 Xshell / PuTTY，或系统自带命令 <code>ssh root@192.168.1.1</code>；手机用 JuiceSSH（安卓）、Termius（iOS）。填路由器 IP、用户名 <code>root</code>、管理员密码。</li>
+      <li><strong>LuCI 网页终端</strong>：浏览器打开 <code>http://路由器IP</code>，登录后进「系统 → 终端」，直接粘贴命令。</li>
+      <li><strong>提示</strong>：iStoreOS 25.12 首次登录如提示“未设置密码”，先在 LuCI 设好管理员密码，或 SSH 执行 <code>passwd root</code> 设置。</li>
+    </ul>
+    </section>
+    <section class="card" id="s2">
+      <h2 class="sec">第 2 步 · 该用哪种方式？</h2>
+    <ul>
+      <li><strong>23.05 / 24.10（含 iStoreOS 24.10）</strong> → 用「方式一 脚本安装」最省心，或「方式四 ipk」。</li>
+      <li><strong>25.12 及更新（含 iStoreOS 25.12）</strong> → 用「方式一 脚本安装」或「方式三 apk 软件源」。</li>
+      <li><strong>断网 / 纯内网</strong> → 用「方式二 离线 .run 包」。</li>
+    </ul>
+    <p class="tip">提示：不知道版本？登录 LuCI 看顶部或「系统 → 关于」，会写着 23.05 / 24.10 / 25.12 之类的数字。</p>
+    </section>
+    <section class="card" id="s3">
+      <h2 class="sec">方式一 · 脚本安装（最推荐）</h2>
+    <p>复制下面任意一条命令到终端回车即可。脚本会<strong>自动下载文件、补齐依赖、清理 LuCI 缓存并启动</strong>，25.12 的 apk 系统同样适用。</p>
+    <p><strong>curl（推荐）</strong></p>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh</code></pre><button class="copy" type="button">复制</button></div>
+    <p><strong>只有 wget</strong></p>
+    <div class="code-block"><pre><code class="language-sh">wget -qO- https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh</code></pre><button class="copy" type="button">复制</button></div>
+    <p><strong>国内网络（走反代）</strong></p>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -m https://gh-proxy.org</code></pre><button class="copy" type="button">复制</button></div>
+    <p class="tip">提示：脚本会自动检测 curl / wget，并按 gh-proxy.org → ghfast.top → gh-proxy.com → GitHub 直连 的顺序尝试下载，一般不用手动切换。</p>
+    </section>
+    <section class="card" id="s4">
+      <h2 class="sec">方式二 · 离线 .run 包</h2>
+    <p>去 Releases 下载 <code>luci-app-adguardhome-lite_1.3.13-14.run</code>，传到路由器（如 <code>/tmp</code>）后执行下面这条：</p>
+    <div class="code-block"><pre><code class="language-sh">sh /tmp/luci-app-adguardhome-lite_1.3.13-14.run</code></pre><button class="copy" type="button">复制</button></div>
+    <p class="tip">提示：这个包自带 ipk 和 apk 两套文件，会自动识别你的系统类型安装，22.03 及更早 / 23.05 / 24.10 / 25.12+（含 iStoreOS）全部通用，尤其适合没有外网的环境。</p>
+    </section>
+    <section class="card" id="s5">
+      <h2 class="sec">方式三 · apk 软件源（25.12+）</h2>
+    <p>添加一次软件源，以后 <code>apk add</code> 直接安装、更新。复制下面整段，依次执行：</p>
+    <div class="code-block"><pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源
+    mkdir -p /etc/apk/keys
+    curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
+
+    # 2. 删除旧的目录写法，写入 packages.adb 软件源
+    sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list
+    echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories.d/customfeeds.list
+
+    # 3. 刷新索引并安装
+    apk update
+    apk add luci-app-adguardhome-lite</code></pre><button class="copy" type="button">复制</button></div>
+    <p class="tip">提示：也可在 LuCI「软件包 → 软件源」里新增 <code>https://agh.ten-zero.xyz/all/packages.adb</code>，公钥仍需先按第 1 步导入。装好后升级、卸载都用 <code>apk add luci-app-adguardhome-lite</code> / <code>apk del luci-app-adguardhome-lite</code>。</p>
+    <p class="warn">⚠️ 注意：LuCI「软件包管理器」上传安装 <code>.apk</code> 时执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>，未导入公钥会报 <code>UNTRUSTED signature</code>；按上面第 1 步导入公钥后即可直接上传安装，无需添加软件源。也可以把 Releases 里的 <code>luci-app-adguardhome-lite-1.3.13-r14.apk</code> 传到 <code>/tmp</code> 后执行 <code>apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r14.apk</code>。</p>
+    <p class="warn">注意：<code>.apk</code> 与 <code>install.sh</code> 二选一：脚本安装不会写入 apk 数据库，混用会出现「apk 认为没装 / 文件被覆盖」。</p>
+    </section>
+    <section class="card" id="s6">
+      <h2 class="sec">方式四 · ipk 安装（23.05 / 24.10）</h2>
+    <p>下载 <code>luci-app-adguardhome-lite_1.3.13-14_all.ipk</code>（22.03 及更早用 <code>luci-app-adguardhome-lite_1.3.13-14-legacy_all.ipk</code>）传到 <code>/tmp</code> 后执行：</p>
+    <div class="code-block"><pre><code class="language-sh">opkg install /tmp/luci-app-adguardhome-lite_1.3.13-14_all.ipk</code></pre><button class="copy" type="button">复制</button></div>
+    <p class="tip">提示：也可以在 LuCI「系统 → 软件包 → 上传安装包」直接上传 .ipk，同样会自动补依赖。</p>
+    </section>
+    <section class="card" id="s7">
+      <h2 class="sec">强制更新（不升版本号）</h2>
+    <p>想马上用上 main 分支最新代码、又不改版本号时，用带 <code>-f</code> 的命令：</p>
+    <p><strong>直连</strong></p>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -f</code></pre><button class="copy" type="button">复制</button></div>
+    <p><strong>国内网络</strong></p>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -f -m https://gh-proxy.org</code></pre><button class="copy" type="button">复制</button></div>
+    </section>
+    <section class="card" id="s8">
+      <h2 class="sec">卸载</h2>
+    <p>按当初的安装方式对应执行（都保留你的配置和内核，不丢数据）：</p>
+    <ul>
+      <li><strong>脚本安装</strong>：</li>
+    </ul>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- --uninstall</code></pre><button class="copy" type="button">复制</button></div>
+    <ul>
+      <li><strong>apk 安装</strong>：<code>apk del luci-app-adguardhome-lite</code></li>
+      <li><strong>ipk 安装</strong>：<code>opkg remove luci-app-adguardhome-lite</code></li>
+      <li>想连配置、内核一起彻底删除，脚本安装把 <code>--uninstall</code> 换成 <code>--purge</code> 即可。</li>
+    </ul>
+    </section>
+  </main>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-14 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.copy');
+  Array.prototype.forEach.call(buttons, function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentNode.querySelector('pre');
+      var text = pre ? pre.textContent : '';
+      var done = function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { /* 忽略 */ }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

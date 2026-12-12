@@ -11,6 +11,11 @@ __pycache__/
 *.tmp
 debug.log
 .trae-html-share-packages/
+.tmp/
+.tmp-debug/
+
+# 前端工具链依赖（eslint / prettier），仅开发用
+node_modules/
 
 # 原始 .run 插件仅作本地参考，不随项目发布
 adguardhome.run

@@ -4,7 +4,9 @@
 import hashlib
 import io
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -128,7 +130,7 @@ class BuildIpkTest(unittest.TestCase):
     def test_panel_js_built_from_parts(self):
         data = inner_members(outer_members(self.modern)["data.tar.gz"])
         blob = data["www/luci-static/resources/adguardhome-lite/panel.js"][0]
-        self.assertEqual(blob.decode(), build_panel.assemble(str(SRC)),
+        self.assertEqual(blob.decode(), build_panel.built_js(str(SRC)),
                          "panel.js 与分片拼装结果不一致")
         leaked = [n for n in data if "/adguardhome-lite/panel/" in n]
         self.assertEqual(leaked, [], "分片源码不应安装到设备：%s" % leaked)
@@ -136,7 +138,7 @@ class BuildIpkTest(unittest.TestCase):
     def test_panel_css_built_from_parts(self):
         data = inner_members(outer_members(self.modern)["data.tar.gz"])
         blob = data["www/luci-static/resources/adguardhome-lite/panel.css"][0]
-        self.assertEqual(blob.decode(), build_panel.assemble_css(str(SRC)),
+        self.assertEqual(blob.decode(), build_panel.built_css(str(SRC)),
                          "panel.css 与分片拼装结果不一致")
         self.assertTrue(blob.decode().startswith("@font-face"))
 
@@ -148,11 +150,32 @@ class BuildIpkTest(unittest.TestCase):
                         "查询日志表", "YAML 编辑器", "弹窗", "响应式"):
             self.assertIn("/* ========== %s" % section, css, "缺少章节：%s" % section)
 
+    def test_panel_minified_output_is_balanced(self):
+        """压缩只删注释和缩进，不能吃掉代码：体积要变小，语法要仍然合法。"""
+        js_raw = build_panel.assemble(str(SRC))
+        js_min = build_panel.built_js(str(SRC))
+        self.assertLess(len(js_min.encode()), len(js_raw.encode()), "panel.js 压缩后没有变小")
+        self.assertEqual(js_min.splitlines()[-1].strip(), "})();", "压缩后收尾被破坏")
+        for line in js_min.splitlines():
+            if line:
+                self.assertEqual(line, line.lstrip(), "压缩后仍残留缩进：%r" % line[:40])
+                self.assertFalse(line.lstrip().startswith("//"), "压缩后仍残留整行注释")
+        css_raw = build_panel.assemble_css(str(SRC))
+        css_min = build_panel.built_css(str(SRC))
+        self.assertEqual(css_min.count("{"), css_min.count("}"), "压缩后 panel.css 大括号不配对")
+        self.assertLess(len(css_min.encode()), len(css_raw.encode()), "panel.css 压缩后没有变小")
+
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("未安装 node，跳过语法校验")
+        result = subprocess.run([node, "--check", "-"], input=js_min, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, "压缩后 panel.js 语法错误：%s" % result.stderr[-500:])
+
     def test_panel_parts_cover_every_function(self):
         """分片必须覆盖 panel.js 的全部顶层函数，防止拆分时漏行。"""
         parts = build_panel.assemble(str(SRC))
         full = (SRC / "htdocs" / "luci-static" / "resources" / "adguardhome-lite" / "panel.js").read_text(encoding="utf-8")
-        self.assertEqual(parts, full)
+        self.assertEqual(build_panel.built_js(str(SRC)), full)
         self.assertTrue(parts.startswith("/*"))
         self.assertTrue(parts.rstrip().endswith("})();"))
 

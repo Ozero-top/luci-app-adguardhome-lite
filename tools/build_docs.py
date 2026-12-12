@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Markdown → HTML 文档生成器。
+"""Markdown → HTML 文档生成器（文档唯一来源）。
 
 用法：
   python tools/build_docs.py                 # 转换 docs/*.md → 同名 .html
@@ -11,6 +11,8 @@
   - 输出 HTML 保持现有 docs/*.html 的结构约定（class="card"/"sec"/"table-wrap"/"meta"/"tag"
     等），样式从同类文档的 <style> 段复用，保证视觉一致。
   - 版本号自动从 VERSION 文件读取。
+  - docs/*.md 是唯一来源；发布用的 dist/ 三份文档（安装与使用说明、DNS 分流与代理组网方案、
+    安装命令）也由这里生成，不再手工维护，避免两边内容漂移。
 """
 
 from __future__ import annotations
@@ -21,7 +23,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
+DIST = ROOT / "dist"
 VERSION_FILE = ROOT / "src" / "luci-app-adguardhome-lite" / "VERSION"
+
+# 发布用的三份文档：docs/*.md 生成后同步到 dist/（dist 不进仓库，仅本地存在时处理）
+DIST_DOCS = {"安装与使用说明", "DNS分流与代理组网方案", "安装命令"}
 
 # ---------- 轻量 md 解析 ----------
 
@@ -120,7 +126,8 @@ def parse(md: str) -> str:
                 i += 1
             if i < N:
                 i += 1
-            out.append(f"<pre><code class=\"language-{escape(lang)}\">{escape(chr(10).join(buf))}</code></pre>")
+            out.append(f'<div class="code-block"><pre><code class="language-{escape(lang)}">{escape(chr(10).join(buf))}</code></pre>'
+                       '<button class="copy" type="button">复制</button></div>')
             continue
 
         # 表格
@@ -247,8 +254,83 @@ table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 14px;
 th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 th { background: var(--code-bg); }
 hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+.code-block { position: relative; margin: 10px 0; }
+.code-block pre { margin: 0; padding-right: 76px; }
+.copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 12px; cursor: pointer; }
+.copy:hover { color: var(--fg); }
+.copy.done { border-color: var(--accent); color: var(--accent); }
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; border-top: 1px solid var(--border); }
 """
+
+# 「安装命令」单独一版配色：面向手机与聊天转发，卡片式、可一键复制
+COMMAND_CSS = """
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#f3eddf;--surface:#fffdf7;--text:#2f3b2a;--muted:#6f7566;--border:#e2d8c2;--primary:#4f7d3a;--primary-soft:#e9f0df;--code-bg:#2f3b2a;--code-text:#eef3e6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{margin:0;padding:40px 20px 72px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;background:radial-gradient(ellipse 55% 45% at 10% 0%,rgba(111,154,78,.16),transparent 62%),radial-gradient(ellipse 50% 40% at 92% 4%,rgba(200,164,90,.14),transparent 62%),linear-gradient(160deg,#f7f3e8 0%,#f3eddf 50%,#ede6d5 100%);color:var(--text);line-height:1.7}
+main{width:min(820px,100%);margin:0 auto}
+.doc-head h1{font-size:1.5rem;letter-spacing:-.02em;margin:0 0 6px}
+.doc-head p{margin:0 0 24px;color:var(--muted);font-size:.9rem}
+.doc-head .meta{margin:-16px 0 24px;color:#9aa18f;font-size:.8rem}
+.doc-head .meta span{display:inline-block;margin-right:12px}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:0 14px 36px -30px rgba(61,80,49,.5)}
+h2.sec{font-size:1.02rem;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2.sec::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--primary);flex:none}
+h3{font-size:.92rem;margin:14px 0 6px}
+p{margin:0 0 10px;font-size:.9rem;color:var(--muted)}
+p:last-child{margin-bottom:0}
+b,strong{color:var(--text)}
+code{font-family:var(--mono);font-size:.86em;background:#eee7d5;color:#3c4a33;padding:2px 6px;border-radius:5px}
+ul,ol{margin:0 0 6px;padding-left:20px;font-size:.9rem;color:var(--muted)}
+li{margin:5px 0}
+.code-block{position:relative;margin:8px 0 14px}
+.code-block:last-child{margin-bottom:0}
+pre{margin:0;padding:12px 88px 12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;background:var(--code-bg);color:var(--code-text);border-radius:10px;font-family:var(--mono);font-size:.82rem;line-height:1.6}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.copy{position:absolute;top:8px;right:8px;padding:5px 10px;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:rgba(255,255,255,.1);color:#eef3e6;font-size:12px;cursor:pointer;transition:background .2s}
+.copy:hover{background:rgba(255,255,255,.2)}
+.copy.done{background:var(--primary);border-color:var(--primary);color:#fff}
+.note,.tip,.warn,.faq{margin-top:12px;border-left:3px solid var(--primary);background:var(--primary-soft);border-radius:0 10px 10px 0;padding:9px 13px;font-size:.86rem;color:#3c4a33}
+.warn{border-left-color:#c98a3a;background:#f7ead4;color:#6b4a1f}
+.table-wrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+th{background:var(--primary-soft)}
+footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
+"""
+
+# 指定文档用哪套样式；未列出的用内置通用样式
+STYLE_BY_STEM = {"安装命令": COMMAND_CSS}
+
+COPY_SCRIPT = """<script>
+(function () {
+  var buttons = document.querySelectorAll('.copy');
+  Array.prototype.forEach.call(buttons, function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentNode.querySelector('pre');
+      var text = pre ? pre.textContent : '';
+      var done = function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { /* 忽略 */ }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+})();
+</script>"""
 
 def read_version() -> str:
     try:
@@ -263,7 +345,7 @@ def extract_style(html: str) -> str | None:
 def build_html(md_path: Path, style_css: str | None, version: str) -> str:
     md = md_path.read_text(encoding="utf-8")
     main_body = parse(md)
-    css = style_css or DEFAULT_CSS
+    css = STYLE_BY_STEM.get(md_path.stem) or style_css or DEFAULT_CSS
     title = f"{md_path.stem} · {version}"
     footer = f"AdGuard Home 管理中心 · 使用说明 · {version} · 适用于 OpenWrt / ImmortalWrt / iStoreOS"
 
@@ -283,17 +365,26 @@ def build_html(md_path: Path, style_css: str | None, version: str) -> str:
         + indented + "\n"
         "  </main>\n"
         f"<footer>{escape(footer)}</footer>\n"
+        + COPY_SCRIPT + "\n"
         "</body>\n"
         "</html>\n"
     )
 
 # ---------- 入口 ----------
 
+def targets_for(md: Path) -> list[Path]:
+    """一个 md 对应的输出位置：docs 同名 html，必要时再加 dist 发布副本。"""
+    outs = [md.with_suffix(".html")]
+    if md.parent == DOCS and md.stem in DIST_DOCS:
+        outs.append(DIST / (md.stem + ".html"))
+    return outs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="md → html 文档生成器")
     ap.add_argument("files", nargs="*", type=Path, help="指定 md 文件；不传则处理 docs/*.md")
     ap.add_argument("--check", action="store_true", help="校验现有 html 是否匹配 md")
-    ap.add_argument("--css-from", type=Path, help="从现有 html 抽取样式段（默认自动找 docs/安装与使用说明.html）")
+    ap.add_argument("--css-from", type=Path, help="从现有 html 抽取样式段（默认用内置样式）")
     args = ap.parse_args()
 
     if args.files:
@@ -319,22 +410,23 @@ def main() -> int:
     ok = True
     for md in mds:
         html = build_html(md, style_css, version)
-        html_path = md.with_suffix(".html")
-        if args.check:
-            if not html_path.exists():
-                print(f"[build_docs][FAIL] {html_path.name} 不存在，需要从 {md.name} 生成")
-                ok = False
-                continue
-            existing = html_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-            target = html.replace("\r\n", "\n")
-            if existing != target:
-                print(f"[build_docs][FAIL] {html_path.name} 与 {md.name} 不同步")
-                ok = False
+        for html_path in targets_for(md):
+            if args.check:
+                if not html_path.exists():
+                    print(f"[build_docs][FAIL] {html_path.name} 不存在，需要从 {md.name} 生成")
+                    ok = False
+                    continue
+                existing = html_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+                target = html.replace("\r\n", "\n")
+                if existing != target:
+                    print(f"[build_docs][FAIL] {html_path.name} 与 {md.name} 不同步")
+                    ok = False
+                else:
+                    print(f"[build_docs][OK] {html_path.name}")
             else:
-                print(f"[build_docs][OK] {html_path.name}")
-        else:
-            html_path.write_text(html, encoding="utf-8", newline="")
-            print(f"[build_docs] 写入 {html_path.name} ({len(html)} 字节)")
+                html_path.parent.mkdir(parents=True, exist_ok=True)
+                html_path.write_text(html, encoding="utf-8", newline="")
+                print(f"[build_docs] 写入 {html_path.name} ({len(html)} 字节)")
     return 0 if ok else 1
 
 if __name__ == "__main__":

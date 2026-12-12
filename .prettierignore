@@ -1,0 +1,12 @@
+# 构建产物与依赖，不需要格式化
+node_modules/
+dist/
+site/
+.tmp/
+.tmp-debug/
+
+# panel/ 下的 JS 分片不是独立文件：01-core.js 打开 IIFE、16-boot.js 收尾，
+# 单个分片无法被 JS 解析器（prettier / eslint）正确读取。
+# JS 的检查统一针对拼装后的 panel.js（见 npm run lint）。
+src/luci-app-adguardhome-lite/panel/*.js
+src/luci-app-adguardhome-lite/htdocs/luci-static/resources/adguardhome-lite/panel.js

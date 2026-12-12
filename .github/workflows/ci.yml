@@ -53,6 +53,12 @@ jobs:
           python tools/build_panel.py --check
           node --check src/luci-app-adguardhome-lite/htdocs/luci-static/resources/adguardhome-lite/panel.js
 
+      - name: 前端静态检查
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run format:check
+
       - name: 单元测试
         run: python -m unittest discover -s tests -t . -v
 
@@ -74,6 +80,21 @@ jobs:
           test -n "$(ls dist/luci-app-adguardhome-lite_*_all.ipk)"
           test -n "$(ls dist/legacy/luci-app-adguardhome-lite_*-legacy_all.ipk)"
           cd dist && sha256sum -c SHA256SUMS
+
+      # apk 只在 25.12+ 上用到，这里只做「能否构建」的冒烟验证（不签名、不发版），
+      # 避免容器内 apk-tools 变化把问题拖到发版时才发现。
+      - name: apk 构建 dry-run（不签名）
+        run: |
+          python tools/build_apk.py
+          test -n "$(ls dist/luci-app-adguardhome-lite-*.apk)"
+          python - <<'PY'
+          import glob, zipfile
+          for path in glob.glob("dist/luci-app-adguardhome-lite-*.apk"):
+              with zipfile.ZipFile(path) as z:
+                  names = z.namelist()
+              assert ".PKGINFO" in names, "%s 缺少 .PKGINFO" % path
+              print("%s OK（%d 个条目）" % (path, len(names)))
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
