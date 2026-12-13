@@ -1,0 +1,11 @@
+version=1.3.13-15
+pkgver=1.3.13-15
+modern=luci-app-adguardhome-lite_1.3.13-15_all.ipk
+modern_sha256=b3ae9c179f01fa124561484847487cc21d9f438ae68c4813734c4b446a3906e0
+legacy=luci-app-adguardhome-lite_1.3.13-15-legacy_all.ipk
+legacy_sha256=2db27288341db9536503b264ae993ad39830cb8f19e53d30af583851ab27bdcc
+run=luci-app-adguardhome-lite_1.3.13-15.run
+run_sha256=f74a7bbadb909fa48d912bbb2b8cacf351225897aed67d883692b7a8bdecca36
+source=v1.3.13-15
+apk=luci-app-adguardhome-lite-1.3.13-r15.apk
+apk_sha256=98dfb17b81676ad3b967e35ff2e45a9d7e373e7c69017b99c6cea56a45513775
