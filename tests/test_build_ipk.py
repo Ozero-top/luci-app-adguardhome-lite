@@ -224,6 +224,18 @@ class BuildIpkTest(unittest.TestCase):
             key = msgid.encode()
             self.assertEqual(idx.get(build_po2lmo.sfh_hash(key, len(key))), expect, "msgid 查询失败：%s" % msgid)
 
+    def test_root_lmo_in_sync_with_po(self):
+        """root/ 下预置的 lmo 必须与 po 一致：固件编译直接拷 root/，不会重新编译翻译。"""
+        import build_po2lmo
+
+        lmo = SRC / "root" / "usr" / "lib" / "lua" / "luci" / "i18n" / "adguardhome_lite.zh-cn.lmo"
+        self.assertTrue(lmo.is_file(), "缺少预置 lmo，固件编译后界面会显示英文：%s" % lmo)
+        self.assertEqual(
+            lmo.read_bytes(),
+            build_po2lmo.convert(str(SRC / "po" / "zh-cn" / "luci-app-adguardhome-lite.po")),
+            "lmo 已过期，请重新执行 tools/build_po2lmo.py 生成",
+        )
+
     def test_panel_skeleton_fully_translated(self):
         """骨架元素（标题/按钮/折叠/tab）不得再出现硬编码中文。"""
         htm = build_panel.assemble_htm(str(SRC))

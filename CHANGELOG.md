@@ -3,6 +3,11 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-16
+
+- **修复编译固件汉化不全**：此前翻译只靠自定义 `install_lib` 钩子编译，而 luci.mk 并不调用该钩子，`LUCI_LANGUAGES` 又被置空，导致自行编译固件时 lmo 完全没装进去（1.3.13-11 起）。现在 lmo 预生成在 `root/usr/lib/lua/luci/i18n/`，由 luci.mk 的标准 install 整目录拷入固件，源码包与固件编译结果一致
+- **防回归测试**：新增用例校验 `root/` 下预置 lmo 与 `po/zh-cn/*.po` 完全一致，po 改动后忘记重新生成会直接测试失败
+
 ## 1.3.13-15
 
 - **自定义规则模式**：过滤规则页新增「使用自定义规则」按钮，确认后删除全部预置档位列表（自建订阅保留），之后由用户自行添加订阅；预置档位与下载源自动停用，可随时「切回预置档位」
