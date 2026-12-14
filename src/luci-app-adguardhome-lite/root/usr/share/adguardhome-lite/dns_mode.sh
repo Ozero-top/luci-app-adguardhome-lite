@@ -913,15 +913,6 @@ repair_dnsmasq_upstream() {
     sleep 1
 }
 
-# 端口是否被 DNSMasq 以外的进程占用（空闲或由 DNSMasq 占用都返回 1）
-port_held_by_other() {
-    _pho_port="$1"
-    [ -n "$_pho_port" ] || return 1
-    netstat -lnptu 2>/dev/null \
-        | awk -v p=":$_pho_port" '$4 ~ (p "$") {print $NF}' \
-        | grep -v 'dnsmasq' | grep -q .
-}
-
 revert_mode() {
     _had="$(get_uci "$CONF.main.old_captured")"
     _applied="$(get_uci "$CONF.main.mode_applied")"
@@ -952,19 +943,11 @@ revert_mode() {
     uci -q set "$CONF.main.mode_applied=none"
     uci -q commit "$CONF" 2>/dev/null
 
-    # Clash 劫持仍指向原接管端口时，保持 DNSMasq 在该端口，避免恢复后断 DNS
-    _hj2="$(openclash_hijack_port)"
-    if [ -n "$_hj2" ] && [ "$_hj2" != "53" ] && ! port_held_by_other "$_hj2"; then
-        if set_dnsmasq_port "$_hj2"; then
-            log_msg "检测到 Clash 劫持目标为 $_hj2，DNSMasq 监听该端口以维持解析。"
-        else
-            log_msg "无法把 DNSMasq 调整到 Clash 劫持端口 $_hj2，请检查 DNSMasq 状态。"
-        fi
-    fi
-
-    # 保证 53 端口始终有 DNS 服务：
-    # - DNSMasq 必须留在 53（有劫持时也不再跟随劫持端口）；
-    # - 如果 Clash 已停止，53 仍由 DNSMasq 提供服务，避免客户端无 DNS。
+    # 这里不再跟随 Clash 的劫持端口：restore_original 已经把 DNSMasq 放回接管前的
+    # 端口（通常是 53），若再改成劫持目标（如 1745），等 Clash 一停、nft 规则被 fw4
+    # 清掉，53 就彻底空着，全屋断解析（实测：关 AGH 再关 Clash 必现）。
+    # Clash 还活着时它的劫持规则会把 53 引到自己的 DNS，本来就能解析；它停下后
+    # 53 由 DNSMasq 直接应答，不留空档。
     ensure_safe_dnsmasq_layout
 
     # 关闭插件后不再有“被绕过”状态，避免面板残留提示
@@ -978,13 +961,19 @@ revert_mode() {
 
     _new_port="$(get_uci dhcp.@dnsmasq[0].port)"
     if [ "$_had" = "1" ] || [ "$_oc" = "1" ] || [ "$_old_port" != "$_new_port" ]; then
-        restart_dnsmasq
-        sleep 1
-        # 恢复后如果上游指向已停止的本地端口，自动回退到 WAN DNS，避免断网
+        # 先修上游再重启：restore_original 已把端口写回 UCI，repair 内部的重启会一并
+        # 生效；顺序反过来会连着重启两次，DNS 中断从 4 秒拉长到实测 10 秒。
         repair_dnsmasq_upstream
+        restart_dnsmasq
         # 按 DNSMasq 实际端口自检：Clash 劫持布局下 DNSMasq 可能不在 53
         _chk_port="$(get_uci dhcp.@dnsmasq[0].port)"
         [ -n "$_chk_port" ] || _chk_port="53"
+        # 等 DNSMasq 真正开始监听再探测，否则刚重启就自检必然失败，误报断网
+        _wi=0
+        while [ "$_wi" -lt 8 ] && ! port_listening "$_chk_port"; do
+            sleep 1
+            _wi=$((_wi + 1))
+        done
         # 本机查询若被 PassWall/Clash 的 nat_output 规则劫持，127.0.0.1 打的不是
         # DNSMasq，直接探测必然失败，需要先识别出来避免误报断网。
         _lo_hj="$(local_dns_hijack_port "$_chk_port")"
@@ -998,6 +987,27 @@ revert_mode() {
             log_event warn dns_revert_failed "DNSMasq（端口 $_chk_port）解析仍失败，请检查 Clash 运行状态或 WAN DNS。"
         fi
         log_msg "已恢复 DNSMasq 原始设置"
+    fi
+
+    # 插件的 DNS 转发块已从 Clash 配置里移除，但运行中的 nft 劫持规则要等
+    # OpenClash 重建才会更新。必须等 DNSMasq 真正回到 53（上面的 restart_dnsmasq
+    # 之后 1745 才变成空端口）再判断，否则劫持目标还活着，会漏掉残留规则：
+    # 之后一关 Clash，规则被清掉，53 空着就断网。
+    # 残留规则有两处：dstnat（客户端查询）与 nat_output（路由器自身查询）。
+    openclash_hijack_drop_stale
+    _hj="$(openclash_hijack_port)"
+    if [ -n "$_hj" ] && [ "$_hj" != "53" ] && ! port_listening "$_hj"; then
+        log_event warn dns_hijack_stale "Clash 仍把 53 劫持到无服务的 :$_hj，让 Clash 重建劫持规则。"
+        openclash_rule_refresh
+        _i=0
+        while [ "$_i" -lt 20 ]; do
+            _hj="$(openclash_hijack_port)"
+            [ -z "$_hj" ] && break
+            [ "$_hj" = "53" ] && break
+            port_listening "$_hj" && break
+            sleep 1
+            _i=$((_i + 1))
+        done
     fi
 
     # 收尾兜底：跟随劫持端口的布局在劫持失效后会留下 53 空档，必须补齐

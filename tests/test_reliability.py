@@ -62,14 +62,24 @@ class ReliabilityTest(unittest.TestCase):
     def test_state_survives_upgrade(self):
         self.assertIn("/etc/adguardhome_lite", KEEP.splitlines())
 
-    def test_revert_keeps_clash_hijack_port(self):
-        # Clash 仍劫持 53 → 某端口时，若该端口空闲则由 DNSMasq 接管，避免恢复后断 DNS
-        self.assertIn("port_held_by_other", DNS_MODE)
-        self.assertIn("_hj2", DNS_MODE)
-        self.assertIn("openclash_hijack_port", DNS_MODE)
-        self.assertIn('"$_cur" = "$_hj"', DNS_MODE)
+    def test_revert_restores_dnsmasq_to_53(self):
+        # 曾经的实现会在 revert 时把 DNSMasq 跟着 Clash 劫持端口搬到 1745，
+        # 实测「关 AGH 再关 Clash」后 53 无人监听、全屋断解析。
+        # 现在只允许 restore_original 把端口放回接管前的值（通常 53）。
+        self.assertNotIn("port_held_by_other", DNS_MODE)
+        self.assertNotIn('set_dnsmasq_port "$_hj2"', DNS_MODE)
         # 恢复后的自检必须查询 DNSMasq 实际端口，而不是写死 53
         self.assertIn('-port="$_chk_port"', DNS_MODE)
+        self.assertIn("restore_original", DNS_MODE)
+        # 移除转发块后 Clash 的运行规则不会自更新，必须让它重建，
+        # 否则残留「53 → 无服务端口」会让关掉 AGH 后直接断网。
+        # 优先只删掉失效的劫持规则（不中断 DNS），删不掉才整只重启 Clash。
+        self.assertIn("openclash_hijack_drop_stale", DNS_MODE)
+        self.assertIn("openclash_hijack_drop_stale()", COMMON)
+        self.assertIn("for _od_chain in dstnat nat_output", COMMON)
+        self.assertIn('nft delete rule inet fw4 "$_od_chain" handle', COMMON)
+        self.assertIn("openclash_rule_refresh", DNS_MODE)
+        self.assertIn("openclash_rule_refresh()", COMMON)
 
     def test_local_dns_probe_detects_nat_output_hijack(self):
         # PassWall/Clash 的 nat_output 会把本机发往 127.0.0.1:53 的查询改道，
@@ -147,6 +157,10 @@ class ReliabilityTest(unittest.TestCase):
         self.assertIn("schedule_dns53_recheck", DNS_MODE)
         # 本机 53 被 nat_output 劫持时不能拿探测结果当「53 正常」
         self.assertIn("local_dns_hijack_port 53", DNS_MODE)
+        # revert 不能再跟随 Clash 劫持端口：restore_original 已把 DNSMasq 放回 53，
+        # 跟随劫持会把 53 让空，Clash 一停就全屋断解析（实测复现）
+        self.assertNotIn('set_dnsmasq_port "$_hj2"', DNS_MODE)
+        self.assertNotIn("port_held_by_other", DNS_MODE)
         # 禁用启动时即使 mode_applied 已归位也要补齐 53
         disabled = INIT.split('当前设置为未启用')[1].split("fi")[0]
         self.assertIn("port_listening 53", disabled)

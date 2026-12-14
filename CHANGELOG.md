@@ -3,6 +3,12 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-18
+
+- **关停 AGH 后断网修复**：Clash 的 DNS 劫持规则把「生成时的 DNSMasq 端口」写死，接管期间是 1745。关掉 AGH、DNSMasq 回到 53 后，残留规则仍把 53 送到空端口：客户端走 `dstnat`、路由器自身走 `nat_output`，两条链路都解析失败，直到关掉 Clash 才恢复。现在恢复流程在 DNSMasq 回到 53 之后主动清掉指向无服务端口的劫持规则
+- **恢复期间不再长时间中断**：用「只删失效规则」替代「重启整个 OpenClash 重建规则」，实测把重建造成的 10~20 秒 DNS 中断消掉；删不掉时才回退到重建。上游回退改到重启之前处理，避免连着重启两次 DNSMasq
+- **自检不再误报断网**：恢复后先等 DNSMasq 真正开始监听再探测，避免刚重启就报 `dns_revert_failed`
+
 ## 1.3.13-17
 
 - **关停后 53 端口兜底**：接管期间 DNSMasq 被挪到 Clash 劫持端口，Clash 退出后可能没人把 53 接回去，导致全屋断解析。现在关停收尾、开机自愈、延迟复查三处都按客户端路径确认 53，必要时把 DNSMasq 拉回
