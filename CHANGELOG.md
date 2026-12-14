@@ -3,6 +3,15 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-17
+
+- **关停后 53 端口兜底**：接管期间 DNSMasq 被挪到 Clash 劫持端口，Clash 退出后可能没人把 53 接回去，导致全屋断解析。现在关停收尾、开机自愈、延迟复查三处都按客户端路径确认 53，必要时把 DNSMasq 拉回
+- **配置文件权限**：YAML 写回改为先 `chmod 600` 再替换，不再因 `mv` 跟随 umask 掉到 644（文件里有密码哈希与代理地址）
+- **导入备份只接受白名单选项**：不再能改写 `binpath`、`config` 等与设备强绑定的项
+- **接口鉴权收敛**：`yaml_get` 要求会话令牌、`legacy_scan` 要求 POST，JSON 接口补 `acl_depends`
+- **汉化修正**：「使用自定义规则」按钮不再被 OpenClash 的同名词条顶成一段长文案；另统一 5 处与系统词表不一致的译法
+- **配色与排版**：主色与中性色改用 AdGuard Home 官方色板，暗色卡片压到 `#2b2b2b`、描线 `#4a4a4a`；卡片内边距 16/20、卡间距 12
+
 ## 1.3.13-16
 
 - **修复编译固件汉化不全**：此前翻译只靠自定义 `install_lib` 钩子编译，而 luci.mk 并不调用该钩子，`LUCI_LANGUAGES` 又被置空，导致自行编译固件时 lmo 完全没装进去（1.3.13-11 起）。现在 lmo 预生成在 `root/usr/lib/lua/luci/i18n/`，由 luci.mk 的标准 install 整目录拷入固件，源码包与固件编译结果一致

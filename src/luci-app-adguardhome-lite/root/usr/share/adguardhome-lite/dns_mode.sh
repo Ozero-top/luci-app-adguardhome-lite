@@ -763,6 +763,60 @@ sync_agh_upstream() {
     fi
 }
 
+# 客户端视角探测本机 53：查询会先经过 nft 输出链的劫持规则，与局域网客户端的
+# 解析路径一致，能发现「DNSMasq 自己那个端口正常、但 53 已经没人应答」的假绿。
+probe_dns_53() {
+    have_cmd nslookup || return 0
+    nslookup -timeout=2 -retry=1 -port=53 www.baidu.com 127.0.0.1 >/dev/null 2>&1
+}
+
+# 关停插件后 53 必须有人应答。DNSMasq 在接管期间被挪到劫持端口（如 1745），
+# 一旦 Clash 退出、nft 残留劫持规则又被 fw4 reload 清掉，53 就彻底空着，
+# 而劫持端口上的 DNSMasq 只能服务自己，全屋客户端全部解析失败。
+ensure_dns_on_53() {
+    _cur53="$(get_uci dhcp.@dnsmasq[0].port)"
+    [ "$_cur53" = "53" ] && return 0
+    port_listening 53 && return 0
+
+    # 本机 53 可能被 PassWall/Clash 的 nat_output 规则劫持，此时 nslookup 打到的是
+    # 劫持目标而不是 53 自己，直接探必失败或必成功，都会误判；先识别出来再判断。
+    _lh53="$(local_dns_hijack_port 53)"
+    if [ -n "$_lh53" ]; then
+        port_listening "$_lh53" && return 0
+    elif probe_dns_53; then
+        return 0
+    fi
+
+    # 劫持仍在且目标端口有人服务：留在劫持端口是正确的布局，不要挪回 53
+    _hj53="$(openclash_hijack_port)"
+    if [ -n "$_hj53" ] && [ "$_hj53" != "53" ] && port_listening "$_hj53"; then
+        return 0
+    fi
+
+    log_event warn dns_53_unserved "53 端口无 DNS 应答且无有效 Clash 劫持，正在把 DNSMasq 恢复到 53（原端口 ${_cur53:-默认}）。"
+    set_dnsmasq_port 53 || return 1
+    restart_dnsmasq
+    sleep 1
+    probe_dns_53 || log_event warn dns_53_unserved "DNSMasq 已恢复到 53，但本机解析仍失败，请检查 WAN DNS。"
+}
+
+# Clash/OpenClash 停止后往往在 revert 之后才删掉自家 nft 规则（实测 revert 与
+# openclash 改写配置相差 11 秒），那时 DNSMasq 还停在劫持端口，53 会彻底空着。
+# 这里后台延迟复查一次；仅在仍处于「未接管」状态时动手，避免与重新接管抢端口。
+schedule_dns53_recheck() {
+    (
+        # 必须关掉锁 fd（lock_action 用 8），否则这个子 shell 会把 DNS 接管锁占住
+        exec 8>&- 2>/dev/null
+        sleep 30
+        [ "$(uci -q get "$CONF.main.mode_applied" 2>/dev/null)" = "none" ] || exit 0
+        # 复查同样要和 apply/revert 互斥：清掉继承的标记后重新抢锁，抢不到就放弃
+        AGH_LOCK_HELD=""
+        export AGH_LOCK_HELD
+        lock_action || exit 0
+        ensure_dns_on_53
+    ) >/dev/null 2>&1 &
+}
+
 # 保证 DNSMasq 监听 53，唯一例外是 Clash 仍把 53 劫持到某个端口：
 # 此时若该端口空闲或由 DNSMasq 占用，就允许 DNSMasq 留在该端口，让劫持链路继续可用。
 # 如果劫持目标是 Clash 自己的监听端口，则 DNSMasq 仍回到 53，由 Clash 直接应答。
@@ -784,7 +838,9 @@ ensure_safe_dnsmasq_layout() {
     fi
 
     if [ -z "$_hj" ]; then
-        log_msg "未检测到 Clash DNS 劫持，DNSMasq 转发规则生效（53 → AdGuard Home）。"
+        # 本函数只在 revert 里调用，此时 AdGuard Home 已停止接管，
+        # 不能再打印「53 → AdGuard Home」，否则排障时会被误导。
+        log_msg "未检测到 Clash DNS 劫持，53 由 DNSMasq 直接应答（AdGuard Home 已停止接管）。"
     elif [ "$_hj" = "53" ] || [ "$_hj" = "$dnsport" ]; then
         log_msg "Clash 劫持目标为 $_hj，链路正常。"
     elif [ "$_cur" = "$_hj" ]; then
@@ -943,6 +999,11 @@ revert_mode() {
         fi
         log_msg "已恢复 DNSMasq 原始设置"
     fi
+
+    # 收尾兜底：跟随劫持端口的布局在劫持失效后会留下 53 空档，必须补齐
+    ensure_dns_on_53
+    # 劫持规则可能在 revert 之后才被 Clash 删掉，DNSMasq 仍停在劫持端口时再复查一次
+    [ "$(get_uci dhcp.@dnsmasq[0].port)" = "53" ] || schedule_dns53_recheck
 }
 
 json_esc() {

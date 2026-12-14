@@ -702,6 +702,19 @@ yaml_get_list() {
     ' "$_file" | tr '\n' ' ' | sed 's/[[:space:]]*$//'
 }
 
+# 原子替换 YAML 配置并强制 600 权限。
+# awk 重定向生成的临时文件权限由 umask 决定（实测 0022 → 644），直接 mv 会让
+# 配置里的 bcrypt 哈希和 http_proxy 对本机其它用户可读，因此先收紧再替换。
+yaml_commit_tmp() {
+    _ct_file="$1"
+    _ct_tmp="$2"
+    [ -f "$_ct_tmp" ] || return 1
+    chmod 600 "$_ct_tmp" 2>/dev/null
+    mv -f "$_ct_tmp" "$_ct_file" && return 0
+    rm -f "$_ct_tmp" 2>/dev/null
+    return 1
+}
+
 # 修改 YAML 中某个两空格缩进的标量，例如 dns.port、http.address
 yaml_set_scalar() {
     _file="$1"
@@ -712,7 +725,11 @@ yaml_set_scalar() {
     awk -v k="$_key" -v v="$_value" '
         $0 ~ "^  " k ":" { print "  " k ": " v; next }
         { print }
-    ' "$_file" > "$_file.tmp.$$" && mv -f "$_file.tmp.$$" "$_file"
+    ' "$_file" > "$_file.tmp.$$" || {
+        rm -f "$_file.tmp.$$" 2>/dev/null
+        return 1
+    }
+    yaml_commit_tmp "$_file" "$_file.tmp.$$"
 }
 
 # 替换 YAML 中某个两空格缩进的列表（列表项为四空格 "- "）
@@ -737,7 +754,11 @@ yaml_set_list() {
         }
         skip == 1 && /^    - / { next }
         { skip = 0; print }
-    ' "$_file" > "$_file.tmp.$$" && mv -f "$_file.tmp.$$" "$_file"
+    ' "$_file" > "$_file.tmp.$$" || {
+        rm -f "$_file.tmp.$$" 2>/dev/null
+        return 1
+    }
+    yaml_commit_tmp "$_file" "$_file.tmp.$$"
 }
 
 # 修正 ratelimit_whitelist 格式：AdGuard Home 只接受单个 IP，不接受 CIDR。
@@ -757,7 +778,11 @@ yaml_fix_ratelimit_whitelist() {
         }
         inblk { inblk = 0 }
         { print }
-    ' "$_file" > "$_file.tmp.$$" && mv -f "$_file.tmp.$$" "$_file"
+    ' "$_file" > "$_file.tmp.$$" || {
+        rm -f "$_file.tmp.$$" 2>/dev/null
+        return 1
+    }
+    yaml_commit_tmp "$_file" "$_file.tmp.$$"
 }
 
 # 读取 YAML 中某个两空格缩进的标量
@@ -807,7 +832,11 @@ yaml_set_root_scalar() {
     awk -v k="$_key" -v v="$_value" '
         $0 ~ "^" k ":" { print k ": \"" v "\""; next }
         { print }
-    ' "$_file" > "$_file.tmp.$$" && mv -f "$_file.tmp.$$" "$_file"
+    ' "$_file" > "$_file.tmp.$$" || {
+        rm -f "$_file.tmp.$$" 2>/dev/null
+        return 1
+    }
+    yaml_commit_tmp "$_file" "$_file.tmp.$$"
 }
 
 # 读取 YAML 缓存配置，输出 enabled|size_mb|ttl_min|ttl_max|optimistic。

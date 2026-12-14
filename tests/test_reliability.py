@@ -19,6 +19,9 @@ VERSIONS = (SRC / "luasrc" / "model" / "adguardhome_lite" / "versions.lua").read
 SETTINGS = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "settings.lua").read_text(encoding="utf-8")
 DASHBOARD = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "dashboard.lua").read_text(encoding="utf-8")
 CORE = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "core.lua").read_text(encoding="utf-8")
+SET_PASSWORD = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "set_password.sh").read_text(encoding="utf-8")
+BACKUP = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "backup.lua").read_text(encoding="utf-8")
+YAML_EDIT = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "yaml_edit.lua").read_text(encoding="utf-8")
 
 
 class ReliabilityTest(unittest.TestCase):
@@ -127,6 +130,48 @@ class ReliabilityTest(unittest.TestCase):
         disabled = INIT.split('当前设置为未启用')[1].split("fi")[0]
         self.assertIn("mode_applied", disabled)
         self.assertIn("dns_mode.sh revert", disabled)
+
+    def test_revert_guarantees_dns_on_53(self):
+        # 实测故障：DNSMasq 跟随 Clash 劫持端口 1745 后，Clash 退出、nft 残留规则被
+        # fw4 reload 清掉，mode_applied 已是 none，53 从此无人监听，全屋断网。
+        # 收尾必须按客户端路径探测 53，无应答且无有效劫持时把 DNSMasq 拉回。
+        self.assertIn("ensure_dns_on_53()", DNS_MODE)
+        self.assertIn("probe_dns_53()", DNS_MODE)
+        self.assertIn("-port=53", DNS_MODE)
+        # 判定依据是 53 的实际应答，而不是 DNSMasq 自己的端口
+        self.assertIn("port_listening 53", DNS_MODE)
+        # 劫持仍在且目标端口有服务时不能挪回 53，否则会把可用链路打断
+        self.assertIn('port_listening "$_hj53"', DNS_MODE)
+        # revert 收尾必须调用兜底；劫持规则可能被 Clash 晚删，再安排一次延迟复查
+        self.assertIn("\n    ensure_dns_on_53\n", DNS_MODE)
+        self.assertIn("schedule_dns53_recheck", DNS_MODE)
+        # 本机 53 被 nat_output 劫持时不能拿探测结果当「53 正常」
+        self.assertIn("local_dns_hijack_port 53", DNS_MODE)
+        # 禁用启动时即使 mode_applied 已归位也要补齐 53
+        disabled = INIT.split('当前设置为未启用')[1].split("fi")[0]
+        self.assertIn("port_listening 53", disabled)
+
+    def test_yaml_write_keeps_600(self):
+        # 实测：awk 重定向的临时文件受 umask 影响是 644，直接 mv 会让
+        # AdGuardHome.yaml 里的 bcrypt 哈希与 http_proxy 变成全局可读。
+        self.assertIn("yaml_commit_tmp()", COMMON)
+        self.assertIn('chmod 600 "$_ct_tmp"', COMMON)
+        self.assertNotIn('> "$_file.tmp.$$" && mv -f', COMMON)
+        self.assertEqual(COMMON.count("yaml_commit_tmp \"$_file\" \"$_file.tmp.$$\""), 4)
+        self.assertIn('yaml_commit_tmp "$configpath" "$TMPFILE"', SET_PASSWORD)
+
+    def test_backup_import_only_restores_whitelisted_options(self):
+        # 导入的备份是外部文件：任意键写入 UCI 可覆盖 binpath、config 等
+        # 内部不变量，后续 shell 拼接会直接使用这些值。
+        self.assertNotIn("pairs(data.options)", BACKUP)
+        self.assertIn("ipairs(OPTION_KEYS)", BACKUP)
+        self.assertIn("option_value_ok", BACKUP)
+        self.assertIn("options_skipped", BACKUP)
+
+    def test_sensitive_reads_require_token(self):
+        # yaml_get 返回含密码哈希的整份配置，与 backup_export 一样必须校验令牌
+        self.assertIn("ctx.check_token()", YAML_EDIT)
+        self.assertIn("check_token()", BACKUP)
 
     def test_old_config_gets_defaults(self):
         # 1.3.11 时期配置缺少的新字段必须全部有兜底，否则脚本读到空值会写坏 YAML

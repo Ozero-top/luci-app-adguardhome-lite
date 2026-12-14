@@ -36,9 +36,12 @@ class RoutesTest(unittest.TestCase):
         self.view = build_panel.assemble_htm(str(SRC))
 
     def controller_routes(self):
-        return set(re.findall(
+        # 兼容两种写法：直接 entry(...)，以及统一补 ACL 的 api("name", "action_x") 辅助函数
+        found = set(re.findall(
             r'entry\(\{\s*"admin",\s*"services",\s*"adguardhome_lite",\s*"([a-z_]+)"\s*\}',
             self.controller))
+        found |= set(re.findall(r'\bapi\("([a-z_]+)",\s*"action_\w+"\)', self.controller))
+        return found
 
     def view_routes(self):
         return set(re.findall(
