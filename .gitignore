@@ -13,6 +13,10 @@ debug.log
 .trae-html-share-packages/
 .tmp/
 .tmp-debug/
+.tmp_dist/
+
+# 本地临时目录：名字已写明不得入库，避免被 git add -A 扫进去
+临时不得上传git/
 
 # 前端工具链依赖（eslint / prettier），仅开发用
 node_modules/
