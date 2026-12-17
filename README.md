@@ -65,7 +65,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 - **路由器管理**：连接同一局域网内的 LuCI，管理服务、日志、过滤规则、设置、内核与插件更新；
 - **手机端过滤**：不连接路由器，使用手机 VPN 仅接管 DNS，内置 2GB 六类规则，支持应用分流、开机自启、通知栏 / 快捷磁贴暂停 30 秒与拦截日志。
 
-到 [Releases](../../releases) 下载 `AGHTools<版本>.apk`；首次开启手机端过滤需授权 VPN。详见 [android/README.md](android/README.md)。
+到 [Releases](../../releases) 下载 `AGHTools<版本>.apk`；首次开启手机端过滤需授权 VPN。
 
 ---
 

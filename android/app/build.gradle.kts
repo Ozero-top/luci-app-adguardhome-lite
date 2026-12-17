@@ -5,6 +5,10 @@ plugins {
 }
 
 val releaseKeystore = rootProject.file("keystore/agh-release.jks")
+// 签名口令只从环境变量读取，不写进仓库
+val keystorePass = System.getenv("AGH_KEYSTORE_PASS")
+val keyPass = System.getenv("AGH_KEY_PASS") ?: keystorePass
+val canSignRelease = releaseKeystore.exists() && !keystorePass.isNullOrBlank()
 
 android {
     namespace = "top.ozero.aghmanage"
@@ -20,12 +24,12 @@ android {
     }
 
     signingConfigs {
-        if (releaseKeystore.exists()) {
+        if (canSignRelease) {
             create("release") {
                 storeFile = releaseKeystore
-                storePassword = System.getenv("AGH_KEYSTORE_PASS") ?: "aghmanage2024"
+                storePassword = keystorePass
                 keyAlias = System.getenv("AGH_KEY_ALIAS") ?: "agh"
-                keyPassword = System.getenv("AGH_KEY_PASS") ?: "aghmanage2024"
+                keyPassword = keyPass
             }
         }
     }
@@ -34,7 +38,7 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
-            if (releaseKeystore.exists()) {
+            if (canSignRelease) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
