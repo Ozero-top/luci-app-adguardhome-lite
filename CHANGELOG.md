@@ -3,6 +3,10 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-19
+
+- **界面视觉优化**：概览页改为状态横幅 + 拦截率表盘 + DNS 链路，全站统一圆角风格并支持自动刷新
+
 ## 1.3.13-18
 
 - **关停 AGH 后断网修复**：Clash 的 DNS 劫持规则把「生成时的 DNSMasq 端口」写死，接管期间是 1745。关掉 AGH、DNSMasq 回到 53 后，残留规则仍把 53 送到空端口：客户端走 `dstnat`、路由器自身走 `nat_output`，两条链路都解析失败，直到关掉 Clash 才恢复。现在恢复流程在 DNSMasq 回到 53 之后主动清掉指向无服务端口的劫持规则
