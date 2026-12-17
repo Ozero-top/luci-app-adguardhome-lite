@@ -90,3 +90,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # 替换同名 apk 时 CDN 会继续返回旧文件（Pages 默认 max-age=86400），
+      # 部署后主动清一次缓存，避免用户装到旧版本
+      - name: 刷新 Cloudflare 缓存
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          zone=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/zones?name=ten-zero.xyz" \
+            | python3 -c 'import json,sys;r=json.load(sys.stdin).get("result") or [];print(r[0]["id"] if r else "")')
+          if [ -z "$zone" ]; then
+            echo "未找到 ten-zero.xyz 的 zone，跳过缓存刷新"
+            exit 0
+          fi
+          curl -sf -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}' \
+            "https://api.cloudflare.com/client/v4/zones/$zone/purge_cache" >/dev/null
+          echo "已刷新 $zone 缓存"
