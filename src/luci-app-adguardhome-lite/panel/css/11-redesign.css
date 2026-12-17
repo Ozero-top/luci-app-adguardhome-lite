@@ -134,7 +134,9 @@ html.agh-layout-fluid .agh-app {
 	place-items: center;
 	flex: 0 0 auto;
 	overflow: hidden;
-	box-shadow: 0 0 0 1px var(--agh-border), 0 6px 14px -8px rgba(10, 40, 24, 0.5);
+	box-shadow:
+		0 0 0 1px var(--agh-border),
+		0 6px 14px -8px rgba(10, 40, 24, 0.5);
 }
 .agh-brand-mark img {
 	width: 38px;
@@ -279,7 +281,9 @@ html.agh-layout-fluid .agh-app {
 	letter-spacing: 0;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: color 0.15s ease, background-color 0.15s ease;
+	transition:
+		color 0.15s ease,
+		background-color 0.15s ease;
 }
 .agh-tab > svg {
 	width: 15px;
@@ -312,7 +316,9 @@ html.agh-layout-fluid .agh-app {
 	height: 2px;
 	border-radius: 2px 2px 0 0;
 	background: var(--agh-primary);
-	transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+	transition:
+		transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+		width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 	pointer-events: none;
 }
 
@@ -487,16 +493,14 @@ html.agh-layout-fluid .agh-app {
 	display: grid;
 	/* 单行：左侧标题 + 链路，右侧拦截仪表 */
 	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "copy side";
+	grid-template-areas: 'copy side';
 	align-items: center;
 	gap: 14px 28px;
 	padding: 18px 24px;
 	border: 1px solid var(--agh-border);
 	border-radius: 16px;
 	overflow: hidden;
-	background:
-		radial-gradient(520px 260px at 86% 18%, var(--agh-primary-soft), transparent 70%),
-		var(--agh-card-bg);
+	background: radial-gradient(520px 260px at 86% 18%, var(--agh-primary-soft), transparent 70%), var(--agh-card-bg);
 }
 .agh-hero::after {
 	content: '';
@@ -1006,7 +1010,10 @@ html.agh-layout-fluid .agh-app {
 	font-weight: 600;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
 }
 .agh-btn-primary {
 	background: var(--agh-primary);
@@ -1114,7 +1121,10 @@ textarea {
 	background-color: var(--agh-surface-2);
 	color: var(--agh-text);
 	font-size: 12.5px;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease,
+		background-color 0.15s ease;
 }
 select {
 	padding-right: 30px;
@@ -1444,7 +1454,10 @@ textarea {
 	visibility: hidden;
 	pointer-events: none;
 	transform: translate(-50%, 14px);
-	transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+	transition:
+		opacity 0.2s ease,
+		transform 0.2s ease,
+		visibility 0.2s;
 }
 .agh-toast.is-visible {
 	opacity: 1;
@@ -1476,8 +1489,8 @@ textarea {
 		grid-template-columns: minmax(0, 1fr);
 		/* 链路已在 copy 内部，窄屏不再单独占行 */
 		grid-template-areas:
-			"copy"
-			"side";
+			'copy'
+			'side';
 		padding: 18px;
 	}
 	.agh-hero-side {
@@ -1928,7 +1941,3 @@ html.agh-layout-fluid .agh-ico-expand {
 		width: 100%;
 	}
 }
-
-
-
-
