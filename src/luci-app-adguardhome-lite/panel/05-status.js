@@ -131,7 +131,7 @@
 
 		// Hero 标题与链路
 		var title = busy ? '正在应用配置…'
-			: (d.running ? (mode === 'none' ? '面板模式运行中' : 'DNS 防护已接管')
+			: (d.running ? (mode === 'none' ? '面板模式运行中' : 'DNS 过滤已开启')
 				: (d.enabled ? '服务已启用，尚未运行' : '服务已停止'));
 		var heroTitle = $('agh-hero-title');
 		if (heroTitle) heroTitle.textContent = title;
