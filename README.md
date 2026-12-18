@@ -98,8 +98,8 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 **25.12 / apk 系统**（`.ipk` 装不上，下载 `.apk` 安装）：
 
 ```sh
-# 先上传 luci-app-adguardhome-lite-1.3.13-r19.apk 到 /tmp
-apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r19.apk
+# 先上传 luci-app-adguardhome-lite-1.3.13-r20.apk 到 /tmp
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r20.apk
 ```
 
 > **注意**：LuCI「软件包管理器」上传安装执行的是不带 `--allow-untrusted` 的 `apk add`。未导入公钥时会报 `UNTRUSTED signature`；先按下方导入公钥后即可直接上传安装，也无需添加软件源。
@@ -236,7 +236,7 @@ npm run format                # prettier 格式化 CSS 分片
 **升版**
 
 ```sh
-python tools/bump_version.py 1.3.13-19   # 统一改 VERSION、install.sh、README、docs/*.md、官网
+python tools/bump_version.py 1.3.13-20   # 统一改 VERSION、install.sh、README、docs/*.md、官网
 python tools/build_docs.py               # 重新生成 docs/*.html 与 dist 发布文档
 ```
 

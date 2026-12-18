@@ -14,6 +14,7 @@ APPLY = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "apply_settings.s
 DNS_MODE = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "dns_mode.sh").read_text(encoding="utf-8")
 KEEP = (SRC / "root" / "lib" / "upgrade" / "keep.d" / "luci-app-adguardhome-lite").read_text(encoding="utf-8")
 RULES = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "rules.lua").read_text(encoding="utf-8")
+PRESET = (SRC / "luasrc" / "model" / "adguardhome_lite" / "preset.lua").read_text(encoding="utf-8")
 CHECK = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "check_core_update.sh").read_text(encoding="utf-8")
 VERSIONS = (SRC / "luasrc" / "model" / "adguardhome_lite" / "versions.lua").read_text(encoding="utf-8")
 SETTINGS = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "settings.lua").read_text(encoding="utf-8")
@@ -239,7 +240,7 @@ class ReliabilityTest(unittest.TestCase):
         self.assertNotIn("type(st.filters) ~= \"table\"", RULES)
         # 直连拿不到预置列表时按配置的反代重试
         self.assertIn("add_preset", RULES)
-        self.assertIn("github_proxy", RULES)
+        self.assertIn("github_proxy", PRESET)
         self.assertIn("preset_path", RULES)
 
     def test_core_channels_are_selected_independently(self):

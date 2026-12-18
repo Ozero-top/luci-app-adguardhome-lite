@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>安装与使用说明 · 1.3.13-19</title>
+  <title>安装与使用说明 · 1.3.13-20</title>
 <style>
 :root { color-scheme: light dark; --fg:#1b412d; --bg:#dde7df; --code-bg:#f1f6f2; --border:#c6d6c9; --accent:#1b412d; --muted:#4f6657; }
 @media (prefers-color-scheme: dark) { :root { --fg:#e3ede6; --bg:#0d1711; --code-bg:#16241b; --border:#2a3d30; --accent:#30bd19; --muted:#9aafa0; } }
@@ -40,7 +40,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <h1>AdGuard Home 管理中心 使用说明</h1>
       <p>本插件负责<strong>安装、DNS 接管、过滤、看护与统计</strong>；更细的高级项仍可在 AdGuard Home 面板中设置。</p>
       <div class="meta">
-        <span>适用版本 <code>1.3.13-19</code></span>
+        <span>适用版本 <code>1.3.13-20</code></span>
         <span>OpenWrt / ImmortalWrt / iStoreOS</span>
       </div>
     </div>
@@ -137,7 +137,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p>只有 <code>wget</code> 时：</p>
     <div class="code-block"><pre><code class="language-sh">wget -qO- https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh</code></pre><button class="copy" type="button">复制</button></div>
     <p>国内网络可走反代：</p>
-    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -m https://gh-proxy.org</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -m https://ghproxy.net</code></pre><button class="copy" type="button">复制</button></div>
     <p>常用参数：</p>
     <div class="table-wrap">
       <table>
@@ -191,8 +191,8 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p class="note">脚本安装不会写入 <code>apk</code> 已安装列表，后续升级和卸载继续用 <code>install.sh</code>。  iStoreOS 25.12 首次使用如提示“未设置密码”，先在 LuCI 设置管理员密码，或 SSH 执行 <code>passwd root</code>。</p>
     <h3>2.4 apk 包安装（25.12+）</h3>
     <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。到 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases">Releases</a> 下载 <code>.apk</code> 安装包，上传到路由器后安装：</p>
-    <div class="code-block"><pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r19.apk 到 /tmp
-    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r19.apk</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r20.apk 到 /tmp
+    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r20.apk</code></pre><button class="copy" type="button">复制</button></div>
     <p class="warn"><strong>注意</strong>：LuCI「软件包管理器」上传安装执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>。未导入公钥时会报 <code>UNTRUSTED signature</code>；先按下方导入公钥后即可直接上传安装，也无需添加软件源。</p>
     <p>apk 会记住安装记录，升级时下载新版本重复执行即可覆盖安装。</p>
     <p><strong>SSH 或路由器终端添加软件源安装</strong>（用 SSH 工具连接，或在 LuCI「终端」里，逐条命令输入即可安装；一次配置，之后 <code>apk add</code> 直接安装 / 更新）：</p>
@@ -245,7 +245,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <li>点击 <strong>安装/更新内核</strong>；</li>
       <li>等待进度完成。</li>
     </ol>
-    <p>插件会自动识别 CPU 架构，从 AdGuard 官方源下载对应内核。国内网络可在 <strong>基础设置 → 插件配置</strong> 选择 GitHub 反代（推荐 <code>gh-proxy.org</code>）；fake-IP 环境会自动解析真实 IP 后下载。</p>
+    <p>插件会自动识别 CPU 架构，从 AdGuard 官方源下载对应内核。国内网络可在 <strong>基础设置 → 插件配置</strong> 选择 GitHub 反代（推荐 <code>ghproxy.net</code>）；fake-IP 环境会自动解析真实 IP 后下载。</p>
     <p>安装进度显示下载百分比或已下载大小，完成后记录用时；概览的「内核版本」行会提示「可更新」，点击可跳到安装按钮。正式版、预发布版、旧版本三条通道各自判断，互不覆盖。</p>
     <p>「预发布版」优先使用页面指定的版本，未取到时回退 GitHub 预发布标签与官方通道；「旧版本」取上一条正式版本线的最高版本，配置不兼容时自动恢复可用的备份，没有备份则取消安装。每次更换内核前都会备份配置。</p>
     <h3>第 2 步：一键启用</h3>
@@ -348,7 +348,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
         </tr>
         <tr>
           <td>下载源</td>
-          <td>档位右侧选择 jsDelivr（默认）/ GitHub 直连；切换后已有预置列表原地改到新源并立即重新下载，结果记入运行日志</td>
+          <td>档位右侧选择 自动选择（推荐）/ jsDelivr / GitHub 直连；自动会先探测各入口并按耗时选最快源（缓存 24 小时），切换后已有预置列表原地改到新源并立即重新下载，结果记入运行日志</td>
         </tr>
         <tr>
           <td>日志与统计保留</td>
@@ -390,7 +390,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <li>内存不足 384MB 时，首次生成只写入安全防护与跟踪统计 2 个精简列表，避免一上来就挤满可用内存；面板会给出「设备内存偏小」提示，需要更强拦截可手动切到 512MB 档，但会明显占用可用内存。</li>
       <li>切换档位会自动移除其它档位的列表，白名单和自定义订阅不受影响；内置白名单默认添加但不启用，需要时手动开启。</li>
       <li>单个分类下载失败（上游尚未发布该档位文件、临时 404 等）只会跳过该列表并记入运行日志，其它列表照常生效，不会让整次切换失败。</li>
-      <li>下载源可选 jsDelivr（默认）或 GitHub 直连，切换后已有列表原地改源并立即重新下载，失败自动换源重试。</li>
+      <li>下载源可选 自动选择（推荐）/ jsDelivr / GitHub 直连，自动会先测速再选源，切换后已有列表原地改源并立即重新下载，失败自动换源重试。</li>
     </ul>
     <p><strong>高级配置</strong>：直接编辑 <code>/etc/AdGuardHome.yaml</code>，保存前自动执行 <code>--check-config</code>，失败不覆盖，并保留 <code>.bak-时间戳</code> 滚动备份（最近 5 份）。</p>
     <p><strong>DNS 自检</strong>：概览页点「开始检测」，只读检查内核文件、进程、管理端口和本机 53 查询链路，不会修改配置；失败项会给出具体原因，适合保存设置或切换接管方式后快速确认。</p>
@@ -496,7 +496,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p>通常是直连 <code>raw.githubusercontent.com</code> 失败。插件会自动检测 Clash 的 HTTP 代理并写入 <code>http_proxy</code>：</p>
     <div class="code-block"><pre><code class="language-sh">grep -n '^http_proxy' /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
     <p>为空时启动 Clash，再回插件重新保存一次设置。</p>
-    <p>需要立刻生效或某个源不可用时，在「过滤规则」页档位右侧切换「下载源」：插件会把已有预置列表的地址原地改到新源，并由 AdGuard Home 立即重新下载；列表数量不变，不会新增副本或备份文件，自定义订阅与白名单不受影响。某个源下载失败时会按 jsDelivr → GitHub 直连 → 配置的反代的顺序重试。每次切换会写入「运行日志 → 订阅更新日志」，保留最近 100 次。</p>
+    <p>需要立刻生效或某个源不可用时，在「过滤规则」页档位右侧切换「下载源」：插件会把已有预置列表的地址原地改到新源，并由 AdGuard Home 立即重新下载；列表数量不变，不会新增副本或备份文件，自定义订阅与白名单不受影响。自动选择会并发探测 jsDelivr 各入口域名、GitHub 直连与反代，取最快可用源并缓存 24 小时；某个源下载失败时按实测可用顺序 → 其余镜像 → 反代 依次重试；手动「更新规则」失败还会重新探测并迁移预置列表后重试一次。每次切换会写入「运行日志 → 订阅更新日志」，保留最近 100 次。</p>
     <h3>Q12：出问题怎么快速定位？</h3>
     <p>先到概览点「开始检测」，DNS 自检会逐项检查内核、进程、13800 面板端口与本机 53 查询链路，全程只读；再到「运行日志」把级别切到「仅错误」，每条记录都带原因码，能直接看出是下载、校验、写入还是接管环节失败。反馈问题时附上错误行与原因码即可。</p>
     </section>
@@ -530,11 +530,11 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     python tools/build_run.py      # 离线 .run（含 ipk 与 apk）+ manifest-&lt;版本&gt;.txt</code></pre><button class="copy" type="button">复制</button></div>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-19_all.ipk</code></li>
-      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-19-legacy_all.ipk</code></li>
-      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r19.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
-      <li><code>dist/luci-app-adguardhome-lite_1.3.13-19.run</code></li>
-      <li><code>dist/manifest-1.3.13-19.txt</code></li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-20_all.ipk</code></li>
+      <li><code>dist/legacy/luci-app-adguardhome-lite_1.3.13-20-legacy_all.ipk</code></li>
+      <li><code>dist/luci-app-adguardhome-lite-1.3.13-r20.apk</code>（apk v3，25.12+，文件名须为 <code>&amp;lt;name&amp;gt;-&amp;lt;version&amp;gt;.apk</code>）</li>
+      <li><code>dist/luci-app-adguardhome-lite_1.3.13-20.run</code></li>
+      <li><code>dist/manifest-1.3.13-20.txt</code></li>
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
@@ -560,6 +560,10 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
         <tr>
           <th>版本</th>
           <th>主要变化</th>
+        </tr>
+        <tr>
+          <td>1.3.13-20</td>
+          <td>预置规则下载源新增「自动选择（推荐）」：并发探测 jsDelivr 多入口、GitHub 直连与反代并按耗时选源（缓存 24 小时、优先 IPv4、排除被劫持反代）；更新失败自动重新探测并迁移列表重试；GitHub 反代默认改为 <code>ghproxy.net</code>，移除 <code>ghfast.top</code></td>
         </tr>
         <tr>
           <td>1.3.13-19</td>
@@ -625,7 +629,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </ul>
     </section>
   </main>
-<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-19 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
+<footer>AdGuard Home 管理中心 · 使用说明 · 1.3.13-20 · 适用于 OpenWrt / ImmortalWrt / iStoreOS</footer>
 <script>
 (function () {
   var buttons = document.querySelectorAll('.copy');

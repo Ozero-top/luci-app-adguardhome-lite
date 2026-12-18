@@ -3,6 +3,13 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-20
+
+- **预置规则下载源自动选择**：过滤规则页下载源新增「自动选择（推荐）」，并发探测 jsDelivr 全部入口（cdn / fastly / gcore / testingcf）、GitHub 直连与反代，按实测耗时排序取最快源，结果缓存 24 小时；优先只测 IPv4（避免 AGH 双栈先连 IPv4 被 RST 后不回退），全不通再退回双栈；探测同时校验首字节，被运营商劫持返回登录页（200 HTML）的反代会自动排除
+- **更新失败自愈**：手动「更新规则」失败时重新探测可用源，把预置列表原地迁移到新地址后再重试一次，自建订阅不受影响；切换下载源也会重新探测，悬浮提示显示当前实际使用的地址
+- **GitHub 反代调整**：默认反代由 `gh-proxy.org` 改为 `ghproxy.net`，移除已停止解析的 `ghfast.top`；设置页、安装脚本与内核 / 插件更新统一白名单，`gh-proxy.org` 保留为备用
+- **列表识别更稳**：预置列表按仓库路径识别，jsDelivr 多个镜像域名统一显示为 jsDelivr
+
 ## 1.3.13-19
 
 - **界面视觉优化**：概览页改为状态横幅 + 拦截率表盘 + DNS 链路，全站统一圆角风格并支持自动刷新
