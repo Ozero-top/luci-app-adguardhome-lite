@@ -62,9 +62,9 @@ footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
     <section class="card" id="s2">
       <h2 class="sec">第 2 步 · 该用哪种方式？</h2>
     <ul>
-      <li><strong>23.05 / 24.10（含 iStoreOS 24.10）</strong> → 用「方式一 脚本安装」最省心，或「方式四 ipk」。</li>
-      <li><strong>25.12 及更新（含 iStoreOS 25.12）</strong> → 用「方式一 脚本安装」或「方式三 apk 软件源」。</li>
-      <li><strong>断网 / 纯内网</strong> → 用「方式二 离线 .run 包」。</li>
+      <li><strong>23.05 / 24.10（含 iStoreOS 24.10）</strong> → 用「方式一 脚本安装」最省心，或「方式四 ipk」；离线 / 不想处理依赖用「方式二 离线 .run 包」。</li>
+      <li><strong>25.12 及更新（含 iStoreOS 25.12）</strong> → 用「方式一 脚本安装」或「方式三 apk 软件源」；离线 / 不想处理依赖用「方式二 离线 .run 包」。</li>
+      <li><strong>断网 / 纯内网</strong> → 用「方式二 离线 .run 包」（24.10 / 25.12 均可用）。</li>
     </ul>
     <p class="tip">提示：不知道版本？登录 LuCI 看顶部或「系统 → 关于」，会写着 23.05 / 24.10 / 25.12 之类的数字。</p>
     </section>
@@ -83,7 +83,7 @@ footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
       <h2 class="sec">方式二 · 离线 .run 包</h2>
     <p>去 Releases 下载 <code>luci-app-adguardhome-lite_1.3.13-20.run</code>，传到路由器（如 <code>/tmp</code>）后执行下面这条：</p>
     <div class="code-block"><pre><code class="language-sh">sh /tmp/luci-app-adguardhome-lite_1.3.13-20.run</code></pre><button class="copy" type="button">复制</button></div>
-    <p class="tip">提示：这个包自带 ipk 和 apk 两套文件，会自动识别你的系统类型安装，22.03 及更早 / 23.05 / 24.10 / 25.12+（含 iStoreOS）全部通用，尤其适合没有外网的环境。</p>
+    <p class="tip">提示：这个包自带 ipk 和 apk 两套文件，会自动识别你的系统类型安装，22.03 及更早 / 23.05 / 24.10 / 25.12+（含 iStoreOS）全部通用，尤其适合没有外网的环境。opkg 系统（22.03 及更早 / 23.05 / 24.10）优先装新版 ipk，失败自动回退 legacy ipk；apk 系统（25.12+）安装 apk，本地安装失败时会自动执行 <code>apk update</code> 后重试，仍缺依赖会列出缺失包名。安装后自动清理 LuCI 缓存并刷新菜单。</p>
     </section>
     <section class="card" id="s5">
       <h2 class="sec">方式三 · apk 软件源（25.12+）</h2>
@@ -127,6 +127,7 @@ footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
     <ul>
       <li><strong>apk 安装</strong>：<code>apk del luci-app-adguardhome-lite</code></li>
       <li><strong>ipk 安装</strong>：<code>opkg remove luci-app-adguardhome-lite</code></li>
+      <li><strong>离线 .run 安装</strong>：apk 系统用 <code>apk del luci-app-adguardhome-lite</code>，opkg 系统用 <code>opkg remove luci-app-adguardhome-lite</code>。</li>
       <li>想连配置、内核一起彻底删除，脚本安装把 <code>--uninstall</code> 换成 <code>--purge</code> 即可。</li>
     </ul>
     </section>

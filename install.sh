@@ -1,5 +1,5 @@
 #!/bin/sh
-# AdGuard Home 管理中心 - 一键安装脚本（适用于 OpenWrt 24.10 / 25.12 等 apk 系统，也兼容 opkg）
+# AdGuard Home 管理中心 - 一键安装脚本（适用于 OpenWrt 23.05 / 24.10 / 25.12 等新旧固件，自动适配 opkg 与 apk）
 #
 # 用法：
 #   curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh

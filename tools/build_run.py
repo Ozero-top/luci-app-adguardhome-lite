@@ -83,14 +83,43 @@ if [ "$PKG_MGR" = "apk" ]; then
         exit 1
     fi
     echo "检测到 apk 系统（25.12+），安装 apk 包..."
+    FIRST_INSTALL=0
+    if ! installed; then
+        FIRST_INSTALL=1
+    fi
     if apk add --allow-untrusted "$APK"; then
-        echo "安装完成。"
+        :
     elif installed; then
-        echo "安装完成。"
+        :
     else
+        echo "本地安装失败，尝试更新软件源后重试..."
+        if apk update; then
+            apk add --allow-untrusted "$APK" || true
+        else
+            echo "警告：软件源更新失败，无法自动补齐依赖。"
+        fi
+    fi
+    if ! installed; then
+        MISSING=""
+        for dep in luci-base luci-compat luci-lib-jsonc curl wget-ssl ca-bundle; do
+            apk info -e "$dep" >/dev/null 2>&1 || MISSING="$MISSING $dep"
+        done
+        if [ -n "$MISSING" ]; then
+            echo "缺少依赖：${{MISSING# }}"
+            echo "请确认路由器可联网后执行：apk update && apk add$MISSING"
+        fi
         echo "安装失败，请检查固件版本、依赖与剩余空间。"
         exit 1
     fi
+    rm -f /tmp/luci-indexcache /tmp/luci-indexcache.* 2>/dev/null
+    [ -x /etc/init.d/ucitrack ] && /etc/init.d/ucitrack reload >/dev/null 2>&1
+    if [ "$FIRST_INSTALL" = "1" ]; then
+        OS_ID="$(. /etc/os-release >/dev/null 2>&1; printf '%s' "${{ID:-}}")"
+        if [ "$OS_ID" != "istoreos" ]; then
+            [ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1
+        fi
+    fi
+    echo "安装完成。"
 elif [ "$PKG_MGR" = "opkg" ]; then
     if [ ! -f "$MODERN" ] || [ ! -f "$LEGACY" ]; then
         echo "错误：安装包不完整，请重新下载 .run 文件。"

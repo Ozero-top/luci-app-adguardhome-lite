@@ -3,6 +3,7 @@
 
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -100,6 +101,28 @@ class DnsModeStatusTest(unittest.TestCase):
         self.assertNotIn("clashfirst_openclash_", self.common)
         for name in ("clashfirst_clash_apply", "clashfirst_clash_restore", "clashfirst_clash_refresh"):
             self.assertIn("%s()" % name, self.common)
+
+
+class OfflineRunInstallTest(unittest.TestCase):
+    """离线 .run 的 apk 分支：失败兜底更新源，安装后刷新 LuCI 菜单。"""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import build_run
+
+        self.script = build_run.INSTALL_SH
+
+    def test_apk_fallback_updates_index_and_reports_missing_deps(self):
+        self.assertIn('apk add --allow-untrusted "$APK"', self.script)
+        self.assertIn("apk update", self.script)
+        self.assertIn("缺少依赖：", self.script)
+        self.assertIn("luci-compat", self.script)
+
+    def test_apk_post_install_refreshes_luci_menu(self):
+        self.assertIn("ucitrack", self.script)
+        self.assertIn("luci-indexcache", self.script)
+        self.assertIn('"$OS_ID" != "istoreos"', self.script)
+        self.assertIn("rpcd", self.script)
 
 
 if __name__ == "__main__":
