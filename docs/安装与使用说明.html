@@ -563,6 +563,10 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
           <th>主要变化</th>
         </tr>
         <tr>
+          <td>1.3.13-22</td>
+          <td>修复 OpenBox 关闭后残留 nft 规则误伤 Clash fake-ip 导致切回 Clash 无法访问外网：应用/回退 DNS 接管时自动清理残留表；OpenBox 接管判定增加内核运行条件，关闭后不再误判为接管；面板在 Clash 运行时优先展示 Clash 链路</td>
+        </tr>
+        <tr>
           <td>1.3.13-21</td>
           <td>适配 OpenBox：保持「接管 53 端口」自动识别其「DNSMasq 转发」，接管期间只备份端口、不覆盖 OpenBox 上游配置，自动清理失效上游残留并自愈转发规则；概览页 DNS 链路增加 OpenBox 节点</td>
         </tr>
