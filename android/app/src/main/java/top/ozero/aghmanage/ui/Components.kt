@@ -589,7 +589,7 @@ fun PrimaryButton(
             .heightIn(min = if (compact) 40.dp else 50.dp)
             .clip(shape)
             .background(
-                brush = Brush.linearGradient(listOf(Color(0xFF30BD19), Color(0xFF28A514))),
+                brush = Brush.linearGradient(listOf(Color(0xFF5CC98A), Color(0xFF7AD9A1))),
                 shape = shape
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -600,7 +600,7 @@ fun PrimaryButton(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF06170A).copy(alpha = if (enabled) 1f else 0.5f)
+            color = Color(0xFF062114).copy(alpha = if (enabled) 1f else 0.5f)
         )
     }
 }

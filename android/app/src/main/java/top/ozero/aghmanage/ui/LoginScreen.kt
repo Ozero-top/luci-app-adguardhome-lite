@@ -225,13 +225,13 @@ private fun LoginHero() {
 @Composable
 private fun AppMark() {
     val shape = RoundedCornerShape(20.dp)
-    val glow = Color(0x6130BD19)
+    val glow = Color(0x615CC98A)
     Box(
         modifier = Modifier
             .size(72.dp)
             .shadow(18.dp, shape, ambientColor = glow, spotColor = glow)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF24563B), Color(0xFF1B412D)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF267C4A), Color(0xFF2F8F57)))),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(36.dp)) {
@@ -265,7 +265,7 @@ private fun AppMark() {
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )
-            val ink = Color(0xFF30BD19)
+            val ink = Color(0xFFFFFFFF)
             drawPath(shield, ink, style = stroke)
             drawPath(check, ink, style = stroke)
         }
