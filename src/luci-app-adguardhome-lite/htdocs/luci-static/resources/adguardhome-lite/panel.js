@@ -528,7 +528,7 @@ function modeChain(d) {
 var cdp = d.clash_dns_port || '7874';
 if (d.dns_mode === 'takeover') {
 var tail;
-if (d.openbox_installed && (d.openbox_owns_dnsmasq || d.openbox_dns_mode === 'dnsmasq')) {
+if (d.openbox_installed && d.openbox_core_running && (d.openbox_owns_dnsmasq || d.openbox_dns_mode === 'dnsmasq')) {
 var obp = d.openbox_dns_port || 7853;
 if (d.openbox_state === 'ok') tail = obp + ' OpenBox 内核（FakeIP、分流）';
 else if (d.openbox_state === 'inactive') tail = obp + ' OpenBox（内核未运行）';
@@ -642,7 +642,7 @@ alerts.push('检测到 Clash DNS 劫持，但把查询收回 53 的规则没有�
 if ((d.dns_mode === 'takeover' || d.dns_mode === 'passwall') && String(d.dnsmasq_redirect || '') === '1') {
 alerts.push('DNSMasq 内置的 DNS 劫持（dns_redirect=1）被重新开启了，它会抢在插件规则之前把查询送到 1745，导致过滤失效。请在「基础设置」重新保存一次当前接管方式。');
 }
-if (d.openbox_installed) {
+if (d.openbox_installed && (d.openbox_core_running || d.openbox_state === 'conflict')) {
 var obPort = d.openbox_dns_port || 7853;
 var obState = d.openbox_state || '';
 if (d.dns_mode === 'takeover') {

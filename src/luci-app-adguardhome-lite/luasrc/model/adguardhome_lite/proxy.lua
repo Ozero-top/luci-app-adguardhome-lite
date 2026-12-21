@@ -175,8 +175,13 @@ function M.openbox_forward_file()
 end
 
 -- OpenBox 是否正在以「DNSMasq 转发」接管 DNSMasq（不区分 all / domains）
+-- 内核没在运行就说明 OpenBox 没有实际接管，必须排除，否则 OpenBox 关闭后
+-- 面板仍按「OpenBox 接管」展示链路，无法识别已切换的 Clash。
 function M.openbox_dnsmasq_active()
     if not M.openbox_installed() then
+        return false
+    end
+    if not M.openbox_core_running() then
         return false
     end
     local mode = M.openbox_dns_mode()
@@ -273,7 +278,15 @@ function M.openbox_state()
     local mode = M.openbox_dns_mode()
     if mode == "dnsmasq" or (mode == "" and M.openbox_dnsmasq_active()) then
         local port = M.openbox_dns_port()
-        if not M.openbox_core_running() or not local_port_listening(port) then
+        if not M.openbox_core_running() then
+            -- 内核没运行：OpenBox 未实际接管。未启用开机自启就是用户主动关闭，
+            -- 报 off 而不是 inactive，避免在切换 Clash 等代理时误报「外网解析失败」。
+            if sys.call("/etc/init.d/openbox enabled >/dev/null 2>&1") == 0 then
+                return "inactive"
+            end
+            return "off"
+        end
+        if not local_port_listening(port) then
             return "inactive"
         end
         if M.openbox_upstream_ok() then

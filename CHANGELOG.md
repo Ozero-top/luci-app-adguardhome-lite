@@ -3,6 +3,12 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-22
+
+- **修复 OpenBox 关闭后误伤 Clash**：OpenBox 停止时受 procd 超时限制，偶尔来不及清理自己的 nft 表，残留的 `ip daddr 198.18.0.0/15 drop` 规则覆盖 Clash fake-ip 段（198.18.0.0/16），导致切回 Clash 后无法访问外网。现在应用/回退 DNS 接管时会自动清理 OpenBox 停止后残留的 nft 表
+- **修复 OpenBox 检测误判**：OpenBox「DNSMasq 转发」接管判定增加内核运行条件，OpenBox 已关闭时不再被当作正在接管，避免快照字段被错误标记、面板误报外网解析失败
+- **面板识别 Clash**：OpenBox 内核未运行且未启用自启时状态显示为「关闭」而非「未运行」，概览页 DNS 链路在 Clash 运行时优先展示 Clash DNS，不再误显示 OpenBox
+
 ## 1.3.13-21
 
 - **OpenBox 适配**：OpenBox 使用「DNSMasq 转发」（按域名分流 / 全量接管）时，插件选「接管 53 端口」即可自动识别，无需新增接管方式，也不修改 OpenBox 自身文件；链路为 `客户端 → 53 AdGuard Home → 1745 DNSMasq → 7853 OpenBox`

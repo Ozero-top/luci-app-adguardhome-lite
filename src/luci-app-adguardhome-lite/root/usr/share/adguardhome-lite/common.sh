@@ -657,8 +657,11 @@ openbox_dns_plan() {
 }
 
 # OpenBox 是否正在以「DNSMasq 转发」接管 DNSMasq（不区分 all / domains）
+# 内核没在运行就说明 OpenBox 没有实际接管，必须排除，否则 OpenBox 关闭后
+# 插件仍会按「OpenBox 接管」保护/恢复 DNSMasq，误删 Clash 等真实代理的规则。
 openbox_dnsmasq_active() {
     openbox_installed || return 1
+    openbox_core_running || return 1
     _ob_mode="$(openbox_dns_mode)"
     if [ -n "$_ob_mode" ]; then
         [ "$_ob_mode" = "dnsmasq" ] || return 1
@@ -747,7 +750,15 @@ openbox_state() {
     _ob_mode="$(openbox_dns_mode)"
     if [ "$_ob_mode" = "dnsmasq" ] || { [ -z "$_ob_mode" ] && openbox_dnsmasq_active; }; then
         _ob_up=$(openbox_dns_port)
-        if ! openbox_core_running || ! port_listening "$_ob_up"; then
+        if ! openbox_core_running; then
+            # 内核没运行：OpenBox 未实际接管。未启用开机自启就是用户主动关闭，
+            # 报 off 而不是 inactive，避免在切换 Clash 等代理时误报「外网解析失败」。
+            if /etc/init.d/openbox enabled >/dev/null 2>&1; then
+                echo inactive
+            else
+                echo off
+            fi
+        elif ! port_listening "$_ob_up"; then
             echo inactive
         elif openbox_upstream_ok; then
             echo ok
@@ -761,6 +772,18 @@ openbox_state() {
         "") echo unknown ;;
         *) echo conflict ;;
     esac
+}
+
+# OpenBox 已停止（内核未运行）时，清理它可能残留的 nft 表（table inet openbox）。
+# OpenBox 的 stop 流程受 procd 5 秒限制，偶尔来不及删表；残留规则里包含
+# 「ip daddr 198.18.0.0/15 drop」，正好覆盖 Clash 的 fake-ip 段 198.18.0.0/16，
+# 会把 fake-ip 流量全部丢弃，表现为切换到 Clash 后无法访问外网。
+openbox_cleanup_stale_nft() {
+    openbox_core_running && return 0
+    have_cmd nft || return 0
+    nft list table inet openbox >/dev/null 2>&1 || return 0
+    nft delete table inet openbox 2>/dev/null || return 0
+    log_event warn openbox_nft_cleaned "已清理 OpenBox 停止后残留的 nft 表（table inet openbox），避免误伤 Clash fake-ip 流量。"
 }
 
 # DNSMasq 实际读取的 conf-dir：优先从 OpenWrt 生成的临时配置解析，

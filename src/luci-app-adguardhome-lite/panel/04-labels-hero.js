@@ -17,8 +17,8 @@
 		var cdp = d.clash_dns_port || '7874';
 		if (d.dns_mode === 'takeover') {
 			var tail;
-			// OpenBox 处于「DNSMasq 转发」模式时，DNSMasq 的上游由 OpenBox 接管
-			if (d.openbox_installed && (d.openbox_owns_dnsmasq || d.openbox_dns_mode === 'dnsmasq')) {
+			// OpenBox 内核真正运行时才展示 OpenBox 链路；仅安装/残留配置不算接管
+			if (d.openbox_installed && d.openbox_core_running && (d.openbox_owns_dnsmasq || d.openbox_dns_mode === 'dnsmasq')) {
 				var obp = d.openbox_dns_port || 7853;
 				if (d.openbox_state === 'ok') tail = obp + ' OpenBox 内核（FakeIP、分流）';
 				else if (d.openbox_state === 'inactive') tail = obp + ' OpenBox（内核未运行）';

@@ -1289,6 +1289,8 @@ case "$ACTION" in
     apply|revert)
         # apply 与 revert 会互相覆盖对方的中间结果，必须串行执行
         lock_action || exit 1
+        # OpenBox 停止后可能残留 nft 表，误伤 Clash fake-ip；先清理再调整 DNS 接管
+        openbox_cleanup_stale_nft
         if [ "$ACTION" = "apply" ]; then
             apply_mode
             _act_rc=$?

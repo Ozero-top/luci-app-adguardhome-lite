@@ -17,7 +17,7 @@
 			alerts.push('DNSMasq 内置的 DNS 劫持（dns_redirect=1）被重新开启了，它会抢在插件规则之前把查询送到 1745，导致过滤失效。请在「基础设置」重新保存一次当前接管方式。');
 		}
 		// OpenBox 协同提示：接管 53 自动兼容其「DNSMasq 转发」，其它接管方式会与它抢 DNSMasq 上游字段
-		if (d.openbox_installed) {
+		if (d.openbox_installed && (d.openbox_core_running || d.openbox_state === 'conflict')) {
 			var obPort = d.openbox_dns_port || 7853;
 			var obState = d.openbox_state || '';
 			if (d.dns_mode === 'takeover') {
