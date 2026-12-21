@@ -3,6 +3,13 @@
 版本号规则：`主版本.次版本.修订号-发行号`，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.13-21
+
+- **OpenBox 适配**：OpenBox 使用「DNSMasq 转发」（按域名分流 / 全量接管）时，插件选「接管 53 端口」即可自动识别，无需新增接管方式，也不修改 OpenBox 自身文件；链路为 `客户端 → 53 AdGuard Home → 1745 DNSMasq → 7853 OpenBox`
+- **接管期间保护 OpenBox 上游**：OpenBox 管理 DNSMasq 上游配置时，插件快照只备份端口，停止或切换方式时不再写回 `server` / `noresolv` / `resolvfile`；并自动清理旧快照残留与指向失效本机端口的默认上游（如旧 Clash 的 `127.0.0.1#7874`、上游模式留下的 `/#/127.0.0.1#5333`）
+- **OpenBox 异常自愈**：OpenBox 内核运行时自动补回被删的按域名转发文件；默认上游失效时恢复原有上游；OpenBox 使用劫持类接管或上游损坏时在面板给出对应原因
+- **面板展示**：概览页 DNS 链路增加 OpenBox 节点；修复部分设备 Lua 缺少 `nixio.fs.read` 导致探测报错的问题（改用 `fs.readfile`）
+
 ## 1.3.13-20
 
 - **预置规则下载源自动选择**：过滤规则页下载源新增「自动选择（推荐）」，并发探测 jsDelivr 全部入口（cdn / fastly / gcore / testingcf）、GitHub 直连与反代，按实测耗时排序取最快源，结果缓存 24 小时；优先只测 IPv4（避免 AGH 双栈先连 IPv4 被 RST 后不回退），全不通再退回双栈；探测同时校验首字节，被运营商劫持返回登录页（200 HTML）的反代会自动排除
