@@ -88,17 +88,7 @@ footer{margin-top:24px;text-align:center;color:#9aa18f;font-size:.78rem}
     <section class="card" id="s5">
       <h2 class="sec">方式三 · apk 软件源（25.12+）</h2>
     <p>添加一次软件源，以后 <code>apk add</code> 直接安装、更新。复制下面整段，依次执行：</p>
-    <div class="code-block"><pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源
-    mkdir -p /etc/apk/keys
-    curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
-
-    # 2. 删除旧的目录写法，写入 packages.adb 软件源
-    sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list
-    echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories.d/customfeeds.list
-
-    # 3. 刷新索引并安装
-    apk update
-    apk add luci-app-adguardhome-lite</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源&#10;mkdir -p /etc/apk/keys&#10;curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem&#10;&#10;# 2. 删除旧的目录写法，写入 packages.adb 软件源&#10;sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list&#10;echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories.d/customfeeds.list&#10;&#10;# 3. 刷新索引并安装&#10;apk update&#10;apk add luci-app-adguardhome-lite</code></pre><button class="copy" type="button">复制</button></div>
     <p class="tip">提示：也可在 LuCI「软件包 → 软件源」里新增 <code>https://agh.ten-zero.xyz/all/packages.adb</code>，公钥仍需先按第 1 步导入。装好后升级、卸载都用 <code>apk add luci-app-adguardhome-lite</code> / <code>apk del luci-app-adguardhome-lite</code>。</p>
     <p class="warn">⚠️ 注意：LuCI「软件包管理器」上传安装 <code>.apk</code> 时执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>，未导入公钥会报 <code>UNTRUSTED signature</code>；按上面第 1 步导入公钥后即可直接上传安装，无需添加软件源。也可以把 Releases 里的 <code>luci-app-adguardhome-lite-1.3.13-r22.apk</code> 传到 <code>/tmp</code> 后执行 <code>apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk</code>。</p>
     <p class="warn">注意：<code>.apk</code> 与 <code>install.sh</code> 二选一：脚本安装不会写入 apk 数据库，混用会出现「apk 认为没装 / 文件被覆盖」。</p>

@@ -183,34 +183,18 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
         </tr>
       </table>
     </div>
-    <div class="code-block"><pre><code class="language-sh"># 强制更新（不升版）
-    sh install.sh -f
-
-    # 卸载（保留配置）
-    sh install.sh --uninstall</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh"># 强制更新（不升版）&#10;sh install.sh -f&#10;&#10;# 卸载（保留配置）&#10;sh install.sh --uninstall</code></pre><button class="copy" type="button">复制</button></div>
     <p class="note">脚本安装不会写入 <code>apk</code> 已安装列表，后续升级和卸载继续用 <code>install.sh</code>。  iStoreOS 25.12 首次使用如提示“未设置密码”，先在 LuCI 设置管理员密码，或 SSH 执行 <code>passwd root</code>。</p>
     <h3>2.4 apk 包安装（25.12+）</h3>
     <p>25.12 起系统改用 <code>apk</code>，<code>.ipk</code> 无法安装。到 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases">Releases</a> 下载 <code>.apk</code> 安装包，上传到路由器后安装（也可直接使用 2.2 的离线 <code>.run</code> 包，省去手动处理依赖）：</p>
-    <div class="code-block"><pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r22.apk 到 /tmp
-    apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh"># 先上传 luci-app-adguardhome-lite-1.3.13-r22.apk 到 /tmp&#10;apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk</code></pre><button class="copy" type="button">复制</button></div>
     <p class="warn"><strong>注意</strong>：LuCI「软件包管理器」上传安装执行的是不带 <code>--allow-untrusted</code> 的 <code>apk add</code>。未导入公钥时会报 <code>UNTRUSTED signature</code>；先按下方导入公钥后即可直接上传安装，也无需添加软件源。</p>
     <p>apk 会记住安装记录，升级时下载新版本重复执行即可覆盖安装。</p>
     <p><strong>SSH 或路由器终端添加软件源安装</strong>（用 SSH 工具连接，或在 LuCI「终端」里，逐条命令输入即可安装；一次配置，之后 <code>apk add</code> 直接安装 / 更新）：</p>
-    <div class="code-block"><pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源
-    mkdir -p /etc/apk/keys
-    curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
-
-    # 2. 删除旧的目录写法，写入 packages.adb 软件源
-    sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list
-    echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories.d/customfeeds.list
-
-    # 3. 刷新索引并安装
-    apk update
-    apk add luci-app-adguardhome-lite</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh"># 1. 导入签名公钥，让 apk 信任该源&#10;mkdir -p /etc/apk/keys&#10;curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem&#10;&#10;# 2. 删除旧的目录写法，写入 packages.adb 软件源&#10;sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list&#10;echo &quot;https://agh.ten-zero.xyz/all/packages.adb&quot; &gt;&gt; /etc/apk/repositories.d/customfeeds.list&#10;&#10;# 3. 刷新索引并安装&#10;apk update&#10;apk add luci-app-adguardhome-lite</code></pre><button class="copy" type="button">复制</button></div>
     <p class="note">也可在 LuCI「软件包」页的软件源里新增 <code>https://agh.ten-zero.xyz/all/packages.adb</code>，公钥仍需先按第 1 步导入。</p>
     <p>常用命令：</p>
-    <div class="code-block"><pre><code class="language-sh">apk info luci-app-adguardhome-lite             # 查看已安装版本
-    apk del luci-app-adguardhome-lite              # 卸载，保留配置与内核</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">apk info luci-app-adguardhome-lite             # 查看已安装版本&#10;apk del luci-app-adguardhome-lite              # 卸载，保留配置与内核</code></pre><button class="copy" type="button">复制</button></div>
     <p class="note"><code>.apk</code>（含离线 <code>.run</code>，apk 系统同样写入 apk 数据库）与 <code>install.sh</code> 二选一：脚本安装不写入 apk 数据库，混用会出现「apk 认为没装 / 文件被覆盖」。</p>
     <h3>2.5 安装后检查</h3>
     <ul>
@@ -221,10 +205,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <li>局域网执行 <code>nslookup www.baidu.com 路由器IP</code> 能正常解析。</li>
     </ul>
     <p>可选 SSH 检查：</p>
-    <div class="code-block"><pre><code class="language-sh">uci show adguardhome_lite
-    /etc/init.d/adguardhome_lite status
-    uci get dhcp.@dnsmasq[0].port          # 接管 53 时应为 1745
-    nft list chain inet fw4 agh_dns_redirect</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">uci show adguardhome_lite&#10;/etc/init.d/adguardhome_lite status&#10;uci get dhcp.@dnsmasq[0].port          # 接管 53 时应为 1745&#10;nft list chain inet fw4 agh_dns_redirect</code></pre><button class="copy" type="button">复制</button></div>
     <p class="warn">接管 53 时：AdGuard Home 监听 <code>53</code>，DNSMasq 监听 <code>1745</code>。不要把 DNSMasq 的 <code>server</code> 写成单值 <code>option server '...'</code>，需要修改时用 <code>uci add_list</code>，或直接在插件里重新保存接管方式。</p>
     <h3>2.6 旧版残留检测与清理</h3>
     <p>概览页会自动扫描旧版残留，检测到时会显示「检测到旧版残留」卡片，可一键清理：</p>
@@ -453,8 +434,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p><strong>排除接口 / 客户端</strong>：仅「接管 53」生效。命中的查询直接交给 DNSMasq（1745），不进入 AdGuard Home，也不计入统计；指向外部 DNS 的查询直接放行。</p>
     <p><strong>自定义域名转发</strong>：DNSMasq 里的 <code>server=/corp.example/10.0.0.1</code> 会保留。「接管 53」下查询仍先经过 AdGuard Home，过滤和统计正常；「DNSMasq 上游」下这类域名直接发给指定服务器，不经过 AdGuard Home。需要过滤时，改用 AdGuard Home 上游的 <code>[/corp.example/]10.0.0.1</code> 写法。</p>
     <p><strong>命令行查看状态</strong>：</p>
-    <div class="code-block"><pre><code class="language-sh">sh /usr/share/adguardhome-lite/dns_mode.sh status        # 人读文本，一行一项
-    sh /usr/share/adguardhome-lite/dns_mode.sh status-json   # 单行 JSON，供监控/脚本消费</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">sh /usr/share/adguardhome-lite/dns_mode.sh status        # 人读文本，一行一项&#10;sh /usr/share/adguardhome-lite/dns_mode.sh status-json   # 单行 JSON，供监控/脚本消费</code></pre><button class="copy" type="button">复制</button></div>
     <p><code>status-json</code> 字段：<code>dns_mode</code>、<code>mode_applied</code>、<code>agh_dns_port</code>、<code>dnsmasq_port</code>、<code>dnsmasq_noresolv</code>、<code>lan_dhcp_option</code>、<code>added_dhcp_option</code>、<code>dnsmasq_dns_redirect</code>、<code>added_dns_redirect</code>、<code>openclash_hijack_port</code>、<code>agh_bypassed</code>、<code>passwall_enabled</code>、<code>passwall_dns_port</code>、<code>passwall_dns_redirect</code>。可与 <code>jsonfilter</code> 组合：</p>
     <div class="code-block"><pre><code class="language-sh">sh /usr/share/adguardhome-lite/dns_mode.sh status-json | jsonfilter -e '@.mode_applied'</code></pre><button class="copy" type="button">复制</button></div>
     </section>
@@ -465,23 +445,19 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p>预发布版会依次尝试 GitHub 预发布（含反代）→ 官方预发布通道 → 正式版，全部失败才会报错；安装日志里能看到每个下载地址的尝试结果与下载进度。</p>
     <h3>Q2：启用后不能上网？</h3>
     <p>概览页点「停止并关闭自启」，插件会恢复 DNSMasq。仍异常可执行：</p>
-    <div class="code-block"><pre><code class="language-sh">/etc/init.d/adguardhome_lite stop
-    /etc/init.d/dnsmasq restart</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">/etc/init.d/adguardhome_lite stop&#10;/etc/init.d/dnsmasq restart</code></pre><button class="copy" type="button">复制</button></div>
     <h3>Q3：停止服务后面板打不开？</h3>
     <p>正常现象，面板随服务停止。重新点「启动服务」即可。</p>
     <h3>Q4：改了面板端口打不开？</h3>
     <p>等待 5–10 秒，确认服务运行中，并检查 UCI 与 YAML 是否一致：</p>
-    <div class="code-block"><pre><code class="language-sh">uci get adguardhome_lite.main.webport
-    grep -m1 '^  address:' /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">uci get adguardhome_lite.main.webport&#10;grep -m1 '^  address:' /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
     <h3>Q5：同时运行 Clash 时去广告不生效？</h3>
     <p>先确认 <code>agh_dns_redirect</code> 链存在：</p>
     <div class="code-block"><pre><code class="language-sh">nft list chain inet fw4 agh_dns_redirect</code></pre><button class="copy" type="button">复制</button></div>
     <p>没有 <code>redirect to :53</code> 时，重新保存一次「接管 53 端口」。</p>
     <h3>Q6：设备能连路由器但打不开网页？</h3>
     <p>多为设备没拿到 IPv4 DNS。「接管 53」「PassWall 前置」启用时会自动给 LAN 追加一条 <code>6,路由器IP</code>（停止、切换或卸载时只移除插件自己加的那条）；仍异常时可手动补：</p>
-    <div class="code-block"><pre><code class="language-sh">uci add_list dhcp.lan.dhcp_option='6,路由器IP'
-    uci commit dhcp
-    /etc/init.d/dnsmasq restart</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">uci add_list dhcp.lan.dhcp_option='6,路由器IP'&#10;uci commit dhcp&#10;/etc/init.d/dnsmasq restart</code></pre><button class="copy" type="button">复制</button></div>
     <p>设备断开重连后生效。</p>
     <h3>Q7：重启后内核消失？</h3>
     <p>内核装在 <code>/tmp</code> 内存位置时会这样。重新安装内核，或把安装位置改到内置存储。</p>
@@ -491,8 +467,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     <p><code>/etc/AdGuardHome.yaml</code> 和过滤缓存会保留；内核文件较大，不进入固件备份，升级后需要重新安装内核。</p>
     <h3>Q10：开启「安全浏览」后解析变慢？</h3>
     <p>安全浏览依赖 <code>family.adguard-dns.com</code>，国内不可达时会拖慢解析。到 AdGuard Home 面板关闭「安全浏览」，或执行：</p>
-    <div class="code-block"><pre><code class="language-sh">sed -i 's/^  safebrowsing_enabled: true/  safebrowsing_enabled: false/' /etc/AdGuardHome.yaml
-    /etc/init.d/adguardhome_lite restart</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">sed -i 's/^  safebrowsing_enabled: true/  safebrowsing_enabled: false/' /etc/AdGuardHome.yaml&#10;/etc/init.d/adguardhome_lite restart</code></pre><button class="copy" type="button">复制</button></div>
     <h3>Q11：过滤规则一直更新失败？</h3>
     <p>通常是直连 <code>raw.githubusercontent.com</code> 失败。插件会自动检测 Clash 的 HTTP 代理并写入 <code>http_proxy</code>：</p>
     <div class="code-block"><pre><code class="language-sh">grep -n '^http_proxy' /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
@@ -505,8 +480,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <h2 class="sec">7. 卸载与回滚</h2>
     <p><strong>LuCI 卸载</strong>：系统 → 软件包 → 卸载 <code>luci-app-adguardhome-lite</code>。</p>
     <p><strong>脚本卸载</strong>：</p>
-    <div class="code-block"><pre><code class="language-sh">sh install.sh --uninstall     # 恢复 DNS，保留配置与内核
-    sh install.sh --purge         # 同时删除配置、内核与统计</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">sh install.sh --uninstall     # 恢复 DNS，保留配置与内核&#10;sh install.sh --purge         # 同时删除配置、内核与统计</code></pre><button class="copy" type="button">复制</button></div>
     <p><strong>apk 卸载</strong>（apk 安装）：</p>
     <div class="code-block"><pre><code class="language-sh">apk del luci-app-adguardhome-lite     # 保留配置与内核</code></pre><button class="copy" type="button">复制</button></div>
     <p>卸载会自动停止服务、恢复 DNSMasq、取消开机自启。</p>
@@ -518,17 +492,12 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <li><code>/usr/bin/AdGuardHome/AdGuardHome</code></li>
     </ul>
     <p>彻底清理：</p>
-    <div class="code-block"><pre><code class="language-sh">opkg remove luci-app-adguardhome-lite
-    rm -f /usr/bin/AdGuardHome/AdGuardHome
-    rm -rf /etc/AdGuardHome
-    rm -f /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">opkg remove luci-app-adguardhome-lite&#10;rm -f /usr/bin/AdGuardHome/AdGuardHome&#10;rm -rf /etc/AdGuardHome&#10;rm -f /etc/AdGuardHome.yaml</code></pre><button class="copy" type="button">复制</button></div>
     <p>回滚旧版：卸载本插件 → 安装 <code>luci-app-adguardhome</code> → 按旧版要求调整端口和工作目录。</p>
     </section>
     <section class="card" id="s8">
       <h2 class="sec">8. 构建（可选）</h2>
-    <div class="code-block"><pre><code class="language-sh">python tools/build_ipk.py      # modern + legacy ipk + SHA256SUMS
-    python tools/build_apk.py      # apk v3 签名包（25.12+，需 Docker）
-    python tools/build_run.py      # 离线 .run（含 ipk 与 apk）+ manifest-&lt;版本&gt;.txt</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">python tools/build_ipk.py      # modern + legacy ipk + SHA256SUMS&#10;python tools/build_apk.py      # apk v3 签名包（25.12+，需 Docker）&#10;python tools/build_run.py      # 离线 .run（含 ipk 与 apk）+ manifest-&lt;版本&gt;.txt</code></pre><button class="copy" type="button">复制</button></div>
     <p>输出在 <code>dist/</code>：</p>
     <ul>
       <li><code>dist/luci-app-adguardhome-lite_1.3.13-22_all.ipk</code></li>
@@ -539,8 +508,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
       <li><code>dist/SHA256SUMS</code></li>
     </ul>
     <p>使用 OpenWrt SDK：</p>
-    <div class="code-block"><pre><code class="language-sh">make menuconfig     # LuCI → Applications → luci-app-adguardhome-lite
-    make package/luci-app-adguardhome-lite/compile</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-sh">make menuconfig     # LuCI → Applications → luci-app-adguardhome-lite&#10;make package/luci-app-adguardhome-lite/compile</code></pre><button class="copy" type="button">复制</button></div>
     </section>
     <section class="card" id="s9">
       <h2 class="sec">Android App（AGHTools 管理器）</h2>

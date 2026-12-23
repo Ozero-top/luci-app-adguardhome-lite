@@ -74,12 +74,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </section>
     <section class="card" id="s2">
       <h2 class="sec">二、组合一：项目 + Clash + SmartDNS</h2>
-    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）
-              → SmartDNS:6053（域名分流）
-                   ├─ 国内组 → 223.5.5.5 / 119.29.29.29
-                   └─ 国外组 → Clash DNS:7874（Fake-IP）
-                                 → Clash 代理 → 真实 DoH
-    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）&#10;          → SmartDNS:6053（域名分流）&#10;               ├─ 国内组 → 223.5.5.5 / 119.29.29.29&#10;               └─ 国外组 → Clash DNS:7874（Fake-IP）&#10;                             → Clash 代理 → 真实 DoH&#10;DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
     <h3>端口分配</h3>
     <div class="table-wrap">
       <table>
@@ -134,12 +129,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px
     </section>
     <section class="card" id="s3">
       <h2 class="sec">三、组合二：项目 + PassWall + SmartDNS</h2>
-    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）
-              → SmartDNS:6053（域名分流）
-                   ├─ 国内组 → 223.5.5.5 / 119.29.29.29
-                   └─ 国外组 → PassWall DNS:114xx
-                                 → dns2socks / 代理 → 真实 DNS
-    DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
+    <div class="code-block"><pre><code class="language-">客户端 → AGH:53（过滤/统计）&#10;          → SmartDNS:6053（域名分流）&#10;               ├─ 国内组 → 223.5.5.5 / 119.29.29.29&#10;               └─ 国外组 → PassWall DNS:114xx&#10;                             → dns2socks / 代理 → 真实 DNS&#10;DNSMasq:1745 只做 DHCP + 内网 PTR</code></pre><button class="copy" type="button">复制</button></div>
     <h3>端口分配</h3>
     <div class="table-wrap">
       <table>
