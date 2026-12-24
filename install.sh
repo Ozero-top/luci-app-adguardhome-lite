@@ -9,7 +9,7 @@
 #   curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -m https://ghproxy.net
 #
 # 常用参数：
-#   -v VERSION   指定版本（默认 1.3.18），可写 latest 取最新 Release
+#   -v VERSION   指定版本（默认 1.3.18-1），可写 latest 取最新 Release
 #   -m URL       指定 GitHub 反代（可重复），默认依次尝试 ghproxy.net / gh-proxy.org
 #   --no-deps    不自动安装依赖
 #   --src DIR    从本地源码目录安装（开发调试用）
@@ -26,7 +26,7 @@ set -u
 REPO="Ozero-top/luci-app-adguardhome-lite"
 PKG="luci-app-adguardhome-lite"
 # 版本以 src/luci-app-adguardhome-lite/VERSION 为准；本脚本需独立下载，保留字面值并由 CI 校验一致性
-VERSION="1.3.18"
+VERSION="1.3.18-1"
 MIRRORS=""
 NO_DEPS=0
 SRC_DIR=""
