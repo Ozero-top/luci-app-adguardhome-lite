@@ -671,7 +671,7 @@ body.nav-scrolling .reveal,body.nav-scrolling .reveal-left,body.nav-scrolling .r
   <section class="hero" id="top">
     <div class="shell hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow reveal"><span class="tick"></span>OpenWrt / ImmortalWrt / iStoreOS<span class="slash">/</span><span class="ver" data-version>v1.3.13-22</span></p>
+        <p class="eyebrow reveal"><span class="tick"></span>OpenWrt / ImmortalWrt / iStoreOS<span class="slash">/</span><span class="ver" data-version>v1.3.18</span></p>
         <h1 class="reveal d1">AdGuard Home <span class="h1-cn">管理中心</span><br><span class="accent">三步解决广告烦恼</span></h1>
         <p class="lede reveal d1">自动识别架构安装官方内核，一键接管 DNS，页内查看拦截统计。不用手改配置文件，停止或卸载自动恢复原 DNS；插件本身也能在页面内更新。</p>
         <div class="hero-actions reveal d2">
@@ -1016,20 +1016,20 @@ body.nav-scrolling .reveal,body.nav-scrolling .reveal-left,body.nav-scrolling .r
         <div class="term-body">
           <div class="pane on" data-pane="ipk">
             <pre><span class="cmt"># 新版 LuCI：上传后在 /tmp 执行</span>
-opkg install /tmp/luci-app-adguardhome-lite_1.3.13-22_all.ipk
+opkg install /tmp/luci-app-adguardhome-lite_1.3.18-1_all.ipk
 
 <span class="cmt"># 旧版 LuCI（22.03 及更早）请把包名换成</span>
-<span class="cmt"># luci-app-adguardhome-lite_1.3.13-22-legacy_all.ipk</span></pre>
+<span class="cmt"># luci-app-adguardhome-lite_1.3.18-1-legacy_all.ipk</span></pre>
             <button class="copy-btn" data-copy="ipk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
           </div>
           <div class="pane" data-pane="run">
             <pre><span class="cmt"># 离线自解压包，内含 ipk 与 apk 包，自动识别 opkg / apk 系统（24.10 / 25.12 均可用）</span>
-sh /tmp/luci-app-adguardhome-lite_1.3.13-22.run</pre>
+sh /tmp/luci-app-adguardhome-lite_1.3.18-1.run</pre>
             <button class="copy-btn" data-copy="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
           </div>
           <div class="pane" data-pane="apk">
             <pre><span class="cmt"># OpenWrt / iStoreOS 25.12+：上传 .apk 安装包到 /tmp 后执行</span>
-apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.18-r1.apk
 
 <span class="cmt"># 升级时下载新版本重复执行；卸载用 apk del luci-app-adguardhome-lite</span>
 
