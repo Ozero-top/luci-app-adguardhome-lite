@@ -45,6 +45,11 @@ check("release newer than own beta", util.version_newer("1.0.0", "1.0.0-b.2"), t
 check("next minor beta newer than release", util.version_newer("1.1.0-b.1", "1.0.0"), true)
 check("old beta lower than new release", util.version_newer("0.108.0-b.91", "1.0.0"), false)
 check("clean tag", util.clean_tag(" v1.2.3 "), "1.2.3")
+check("plugin release strip default pkgrel", util.plugin_release_version("1.3.18-1", "1.3.18 1.3.13-22", "1.3.18"), "1.3.18")
+check("plugin release keep exact tag", util.plugin_release_version("1.3.13-1", "1.3.13-1 1.3.18", "1.3.18"), "1.3.13-1")
+check("plugin release no unsafe strip", util.plugin_release_version("1.3.18-1", "1.3.17", "1.3.17"), "1.3.18-1")
+check("plugin release latest fallback", util.plugin_release_version("v1.3.18-1", "", "v1.3.18"), "1.3.18")
+check("plugin release keep revision", util.plugin_release_version("1.3.18-2", "1.3.18", "1.3.18"), "1.3.18-2")
 
 -- 配置内容校验和：同内容同结果，任意改动都要变化
 check("hash stable", util.hash_text("a\nb\n"), util.hash_text("a\nb\n"))
