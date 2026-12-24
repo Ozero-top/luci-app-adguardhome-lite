@@ -12,7 +12,9 @@
   - install.sh（默认版本 3 处）
   - README.md（apk 文件名示例）
   - docs/*.md（适用版本、安装命令、构建产物清单）
+  - site/index.html（官网本地源码，仅本地存在时处理）
   - website/index.html（版本徽标与安装命令，仅本地存在时处理）
+  - website/worker.js：由 website/build_worker.py 从 website/index.html 重新生成
   - docs/*.html 与 dist/ 三份发布文档：由 build_docs.py 从 docs/*.md 重新生成，不在这里替换
 
 刻意不改的行：
@@ -37,6 +39,7 @@ TARGET_FILES = [
     ROOT / "install.sh",
     ROOT / "README.md",
     ROOT / "CHANGELOG.md",
+    ROOT / "site" / "index.html",
     ROOT / "website" / "index.html",
 ]
 
@@ -110,6 +113,13 @@ def run_build_docs() -> int:
     return subprocess.call([sys.executable, str(ROOT / "tools" / "build_docs.py")])
 
 
+def run_build_worker() -> int:
+    script = ROOT / "website" / "build_worker.py"
+    if not script.exists():
+        return 0
+    return subprocess.call([sys.executable, str(script)])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="统一升版脚本")
     ap.add_argument("version", help="目标版本，例如 1.3.13-14")
@@ -160,10 +170,13 @@ def main() -> int:
         VERSION_FILE.write_text(target + "\n", encoding="utf-8", newline="\n")
         print("  %-46s 写入 %s" % (VERSION_FILE.relative_to(ROOT).as_posix(), target))
 
-    print("[bump] 共 %d 处；重新生成 docs/*.html" % changed)
+    print("[bump] 共 %d 处；重新生成 docs/*.html 与 website/worker.js" % changed)
     rc = run_build_docs()
     if rc != 0:
         print("[bump][警告] build_docs 返回 %d，请检查 docs 目录" % rc, file=sys.stderr)
+    rc = run_build_worker()
+    if rc != 0:
+        print("[bump][警告] build_worker 返回 %d，请检查 website 目录" % rc, file=sys.stderr)
     print("[bump] 完成。记得补写版本记录与更新日志，再执行构建脚本。")
     return 0
 

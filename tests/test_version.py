@@ -85,6 +85,48 @@ class VersionSourceTest(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("luci-app-adguardhome-lite-%s.apk" % apk, readme)
 
+    def test_site_mentions_current_version(self):
+        """本地官网源文件（site/，不入库）存在时也应跟着 VERSION 走。"""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        self.assertIn(ROOT / "site" / "index.html", bump_version.TARGET_FILES)
+        site = ROOT / "site" / "index.html"
+        if not site.exists():
+            self.skipTest("site/index.html 仅本地存在")
+        html = site.read_text(encoding="utf-8")
+        ipk, apk = package_forms()
+        self.assertIn("v%s" % version_text(), html)
+        self.assertIn("luci-app-adguardhome-lite_%s_all.ipk" % ipk, html)
+        self.assertIn("luci-app-adguardhome-lite-%s.apk" % apk, html)
+
+    def test_website_worker_mentions_current_version(self):
+        """website/index.html、site/index.html 与生成的 worker.js 都应与 VERSION 同步。"""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        self.assertIn(ROOT / "website" / "index.html", bump_version.TARGET_FILES)
+        self.assertIn(ROOT / "site" / "index.html", bump_version.TARGET_FILES)
+        worker = ROOT / "website" / "worker.js"
+        if not worker.exists():
+            self.skipTest("website/worker.js 仅本地存在")
+        ipk, apk = package_forms()
+        expected = [
+            "v%s" % version_text(),
+            "luci-app-adguardhome-lite_%s_all.ipk" % ipk,
+            "luci-app-adguardhome-lite-%s.apk" % apk,
+        ]
+        for path in (ROOT / "website" / "index.html", ROOT / "site" / "index.html", worker):
+            if not path.exists():
+                continue
+            text = path.read_text(encoding="utf-8")
+            for item in expected:
+                self.assertIn(item, text, "%s 未同步 %s" % (path.name, item))
+
     def test_install_sh_help_mentions_version(self):
         script = (ROOT / "install.sh").read_text(encoding="utf-8")
         self.assertGreaterEqual(
