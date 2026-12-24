@@ -18,9 +18,9 @@ android {
         applicationId = "top.ozero.aghmanage"
         minSdk = 24
         targetSdk = 35
-        versionCode = 42
+        versionCode = 43
         // 客户端版本独立于插件版本号演进
-        versionName = "0.1.25"
+        versionName = "0.1.26"
     }
 
     signingConfigs {

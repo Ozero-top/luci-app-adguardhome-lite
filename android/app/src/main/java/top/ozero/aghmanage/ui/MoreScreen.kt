@@ -1,5 +1,9 @@
 package top.ozero.aghmanage.ui
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +47,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.ozero.aghmanage.data.AghClient
+import top.ozero.aghmanage.data.BackupImportResult
 import top.ozero.aghmanage.data.DashboardStatus
 import top.ozero.aghmanage.data.LegacyScan
 import top.ozero.aghmanage.data.ProgressInfo
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
@@ -64,6 +73,7 @@ fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
 
     var legacy by remember { mutableStateOf<LegacyScan?>(null) }
     var legacyNote by remember { mutableStateOf<String?>(null) }
+    var exportText by remember { mutableStateOf<String?>(null) }
 
     var showPassword by remember { mutableStateOf(false) }
     var newPass by remember { mutableStateOf("") }
@@ -98,6 +108,61 @@ fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
                 messageIsError = true
             } finally {
                 busy = false
+            }
+        }
+    }
+
+    // 导出：先取回备份 JSON，再让用户选择保存位置写入文件
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val text = exportText
+        exportText = null
+        if (uri != null && text != null) {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val out = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("无法打开所选文件")
+                        out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                    }
+                    message = "配置备份已导出"
+                    messageIsError = false
+                } catch (e: Exception) {
+                    message = e.message ?: "写入备份文件失败"
+                    messageIsError = true
+                }
+            }
+        }
+    }
+
+    // 导入：选中 JSON 文件后先读取校验，再走二次确认
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && !busy) {
+            busy = true
+            message = null
+            scope.launch {
+                try {
+                    val payload = withContext(Dispatchers.IO) { readBackupFile(context, uri) }
+                    pending = PendingAction(
+                        title = "导入配置备份",
+                        text = "导入会覆盖当前 AdGuard Home 配置并重启服务，确定继续？",
+                        confirmLabel = "导入",
+                        destructive = true
+                    ) {
+                        perform(null) {
+                            val result = client.backupImport(payload)
+                            message = backupImportSummary(result)
+                        }
+                    }
+                } catch (e: Exception) {
+                    message = e.message ?: "读取备份文件失败"
+                    messageIsError = true
+                } finally {
+                    busy = false
+                }
             }
         }
     }
@@ -284,12 +349,43 @@ fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
                 GroupRow(
                     label = "旧版残留清理",
                     hint = "清理前自动备份到 /etc/adguardhome_lite",
-                    divider = false,
                     onClick = {
                         perform("扫描完成") {
                             legacy = withContext(Dispatchers.IO) { client.scanLegacy() }
                             legacyNote = null
                         }
+                    },
+                    trailing = { Chevron() }
+                )
+                GroupRow(
+                    label = "导出配置备份",
+                    hint = "导出 AdGuard Home 配置、订阅、自定义规则与插件选项为 JSON 文件",
+                    onClick = {
+                        if (!busy) {
+                            busy = true
+                            message = null
+                            scope.launch {
+                                try {
+                                    val text = withContext(Dispatchers.IO) { client.backupExport() }
+                                    exportText = text
+                                    exportLauncher.launch(backupFileName())
+                                } catch (e: Exception) {
+                                    message = e.message ?: "导出失败"
+                                    messageIsError = true
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    },
+                    trailing = { Chevron() }
+                )
+                GroupRow(
+                    label = "导入配置备份",
+                    hint = "从导出的 JSON 文件恢复配置，会覆盖当前配置并重启服务",
+                    divider = false,
+                    onClick = {
+                        if (!busy) importLauncher.launch(arrayOf("*/*"))
                     },
                     trailing = { Chevron() }
                 )
@@ -570,3 +666,37 @@ private fun ProgressCard(title: String, info: ProgressInfo) {
 
 private fun versionLabel(value: String): String =
     if (value.isEmpty() || value.startsWith("v")) value else "v$value"
+
+private const val MAX_BACKUP_BYTES = 1 shl 20
+
+/** 读取用户选择的备份文件并做大小校验，后端同样限制 1MB。 */
+private fun readBackupFile(context: Context, uri: Uri): String {
+    val text = context.contentResolver.openInputStream(uri)
+        ?.bufferedReader(Charsets.UTF_8)
+        ?.use { it.readText() }
+        ?: throw IOException("无法读取所选文件")
+    if (text.isBlank()) {
+        throw IOException("所选文件内容为空")
+    }
+    if (text.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+        throw IOException("配置文件过大，最大支持 1MB")
+    }
+    return text
+}
+
+private fun backupFileName(): String =
+    "adguardhome-lite-backup-" +
+        SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
+
+private fun backupImportSummary(result: BackupImportResult): String {
+    var text = "配置已导入：插件选项 ${result.options} 项、订阅 ${result.filters} 个、" +
+        "自定义规则 ${result.rules} 条"
+    if (result.optionsSkipped > 0) {
+        text += "，跳过无效选项 ${result.optionsSkipped} 项"
+    }
+    text += "，正在重启服务"
+    if (result.warning.isNotBlank()) {
+        text += "；${result.warning}"
+    }
+    return text
+}

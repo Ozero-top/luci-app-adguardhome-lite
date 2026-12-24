@@ -59,8 +59,13 @@ class AghClient(private val profile: Profile) {
     fun fetchYaml(): YamlData =
         YamlData.parse(JSONObject(get("/yaml_get")))
 
-    fun saveYaml(yaml: String) {
-        requireOk(post("/yaml_save", mapOf("yaml" to yaml)))
+    fun saveYaml(yaml: String, baseHash: String = "") {
+        val form = buildMap {
+            put("yaml", yaml)
+            // 带上加载时的 hash，后端据此检测并发修改
+            if (baseHash.isNotEmpty()) put("base_hash", baseHash)
+        }
+        requireOk(post("/yaml_save", form))
     }
 
     // ===== 规则 =====
@@ -135,6 +140,23 @@ class AghClient(private val profile: Profile) {
     fun scanLegacy(): LegacyScan =
         LegacyScan.parse(requireOk(get("/legacy_scan")))
 
+    // ===== 配置备份 =====
+
+    /** 返回后端导出的原始备份 JSON 文本，由调用方决定保存位置。 */
+    fun backupExport(): String {
+        val text = get("/backup_export")
+        val json = runCatching { JSONObject(text) }.getOrElse {
+            throw AghException("返回内容格式异常")
+        }
+        if (json.optString("format") != "adguardhome-lite-backup") {
+            throw AghException(json.optString("error").ifEmpty { "备份数据格式异常" })
+        }
+        return text
+    }
+
+    fun backupImport(payload: String): BackupImportResult =
+        BackupImportResult.parse(requireOk(post("/backup_import", mapOf("payload" to payload))))
+
     fun cleanLegacy(): LegacyCleanResult {
         val json = requireOk(post("/legacy_clean", emptyMap()))
         return LegacyCleanResult(
@@ -184,7 +206,15 @@ class AghClient(private val profile: Profile) {
 
     @Synchronized
     private fun get(path: String, retry: Boolean = true): String {
-        val conn = open(profile.apiBase + path)
+        // yaml_get / backup_export / legacy_scan 等 GET 接口同样校验会话令牌；
+        // /session 用于换取令牌本身，不能附加旧令牌
+        val url = if (token.isNotEmpty() && path.substringBefore('?') != "/session") {
+            val sep = if (path.contains('?')) "&" else "?"
+            profile.apiBase + path + sep + "token=" + enc(token)
+        } else {
+            profile.apiBase + path
+        }
+        val conn = open(url)
         conn.requestMethod = "GET"
         conn.setRequestProperty("Cookie", "$cookieName=$cookieValue")
         conn.setRequestProperty("Accept", "application/json, text/plain, */*")

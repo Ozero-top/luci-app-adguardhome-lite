@@ -249,10 +249,11 @@ fun RulesScreen(client: AghClient) {
                             ChoiceChips(
                                 label = "规则列表下载源",
                                 options = listOf(
+                                    "auto" to "自动选择（推荐）",
                                     "jsdelivr" to "jsDelivr",
                                     "github" to "GitHub 直连"
                                 ),
-                                selected = if (current.presetSource == "github") "github" else "jsdelivr"
+                                selected = current.presetSource
                             ) { source ->
                                 if (source != current.presetSource) {
                                     pending = PendingAction(

@@ -47,7 +47,7 @@ data class FiltersData(
                 filteringEnabled = obj.optBoolean("filtering_enabled", false),
                 filters = filters,
                 userRules = rules,
-                presetSource = obj.optString("preset_source", "jsdelivr"),
+                presetSource = obj.optString("preset_source", "auto"),
                 safeSearch = obj.optBoolean("safesearch", false),
                 parental = obj.optBoolean("parental", false),
                 safeBrowsing = obj.optBoolean("safebrowsing", false)
@@ -126,7 +126,7 @@ data class SettingsData(
                 binPath = obj.optString("binpath", "/usr/bin/AdGuardHome/AdGuardHome"),
                 workDir = obj.optString("workdir", "/etc/AdGuardHome"),
                 channel = obj.optString("channel", "stable"),
-                githubProxy = obj.optString("github_proxy", "gh-proxy.org"),
+                githubProxy = obj.optString("github_proxy", "ghproxy.net"),
                 cacheEnabled = obj.optBoolean("cache_enabled", true),
                 cacheSizeMb = obj.optInt("cache_size_mb", 16),
                 cacheTtlMin = obj.optInt("cache_ttl_min", 0),
@@ -305,10 +305,29 @@ data class PluginCheckResult(
     }
 }
 
+data class BackupImportResult(
+    val options: Int,
+    val optionsSkipped: Int,
+    val filters: Int,
+    val rules: Int,
+    val warning: String
+) {
+    companion object {
+        fun parse(obj: JSONObject): BackupImportResult = BackupImportResult(
+            options = obj.optInt("options", 0),
+            optionsSkipped = obj.optInt("options_skipped", 0),
+            filters = obj.optInt("filters", 0),
+            rules = obj.optInt("rules", 0),
+            warning = obj.optString("warning")
+        )
+    }
+}
+
 data class YamlData(
     val path: String,
     val enabled: Boolean,
     val running: Boolean,
+    val hash: String,
     val yaml: String
 ) {
     companion object {
@@ -316,6 +335,7 @@ data class YamlData(
             path = obj.optString("path", "/etc/AdGuardHome.yaml"),
             enabled = obj.optBoolean("enabled", false),
             running = obj.optBoolean("running", false),
+            hash = obj.optString("hash"),
             yaml = obj.optString("yaml")
         )
     }

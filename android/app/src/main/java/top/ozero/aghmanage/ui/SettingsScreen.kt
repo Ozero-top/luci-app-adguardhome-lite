@@ -126,6 +126,7 @@ fun SettingsScreen(client: AghClient) {
     var pending by remember { mutableStateOf<PendingAction?>(null) }
     var yamlText by remember { mutableStateOf<String?>(null) }
     var yamlPath by remember { mutableStateOf("/etc/AdGuardHome.yaml") }
+    var yamlHash by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val feedback = rememberFeedback()
 
@@ -242,10 +243,10 @@ fun SettingsScreen(client: AghClient) {
                             "GitHub 反代",
                             listOf(
                                 "none" to "不使用",
+                                "ghproxy.net" to "ghproxy.net",
                                 "gh-proxy.org" to "gh-proxy.org",
                                 "ghproxy.cc" to "ghproxy.cc",
-                                "ghproxy.com" to "ghproxy.com",
-                                "ghfast.top" to "ghfast.top"
+                                "ghproxy.com" to "ghproxy.com"
                             ),
                             f.githubProxy
                         ) { v -> form = f.copy(githubProxy = v) }
@@ -438,6 +439,7 @@ fun SettingsScreen(client: AghClient) {
                                     val yaml = withContext(Dispatchers.IO) { client.fetchYaml() }
                                     yamlText = yaml.yaml
                                     yamlPath = yaml.path
+                                    yamlHash = yaml.hash
                                 }
                             }
                         )
@@ -485,7 +487,15 @@ fun SettingsScreen(client: AghClient) {
                                             text = "保存前会执行 --check-config 校验，校验通过后写入并重启服务。确定继续？",
                                             confirmLabel = "保存"
                                         ) {
-                                            perform("配置文件已保存") { client.saveYaml(body) }
+                                            perform("配置文件已保存") {
+                                                client.saveYaml(body, yamlHash)
+                                                // 保存后重新读取刷新 hash，避免下次保存被并发保护误判
+                                                runCatching { client.fetchYaml() }.onSuccess { fresh ->
+                                                    yamlText = fresh.yaml
+                                                    yamlPath = fresh.path
+                                                    yamlHash = fresh.hash
+                                                }
+                                            }
                                         }
                                     }
                                 }
