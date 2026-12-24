@@ -1,5 +1,1778 @@
-<!doctype html>
-<meta charset="utf-8">
-<title>AGH apk 源</title>
-<p>OpenWrt 25.12+ apk 源。用法见
-<a href="https://github.com/Ozero-top/luci-app-adguardhome-lite">项目仓库</a>。</p>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdGuard Home 管理中心 - 一键部署与 DNS 接管插件</title>
+<meta name="description" content="AdGuard Home 管理中心是 OpenWrt / ImmortalWrt / iStoreOS 的 LuCI 插件：自动安装官方内核、一键接管 DNS、页内查看拦截统计，兼容 Clash 与 PassWall，停止或卸载自动恢复原 DNS，兼容 ipk 与 apk 两种包格式（24.10 及更早为 ipk，25.12 起为 apk）；离线 .run 自解压包 24.10 / 25.12 均可用。">
+<meta name="keywords" content="AdGuard Home,OpenWrt,ImmortalWrt,iStoreOS,LuCI,去广告,DNS,广告拦截,路由器插件,软路由">
+<meta name="theme-color" content="#0f1713" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8faf9" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="light dark">
+<meta name="author" content="Ozero-top">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AdGuard Home 管理中心 - 一键部署与 DNS 接管插件">
+<meta property="og:description" content="自动安装内核、一键接管 DNS、页内查看拦截统计。Clash / PassWall 的 DNS 劫持都不用关，停止或卸载自动恢复原 DNS。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="AdGuard Home 管理中心">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23151f1a'/%3E%3Cpath d='M32 12l14 6v11c0 10-6 17-14 20-8-3-14-10-14-20V18z' fill='none' stroke='%235cc98a' stroke-width='3'/%3E%3Cpath d='m25 31 5 5 9-10' fill='none' stroke='%235cc98a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AdGuard Home 管理中心","applicationCategory":"UtilitiesApplication","operatingSystem":"OpenWrt","description":"面向 OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 插件，支持一键安装官方内核、DNS 接管、页内拦截统计，停止或卸载时自动恢复原 DNS。","url":"https://github.com/Ozero-top/luci-app-adguardhome-lite","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"codeRepository":"https://github.com/Ozero-top/luci-app-adguardhome-lite"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"AdGuard Home 管理中心和传统 AdGuard Home 插件有什么区别？","acceptedAnswer":{"@type":"Answer","text":"传统插件更偏向把 AdGuard Home 的配置项全部搬进 LuCI；本插件只做装内核、接 DNS、看状态三件事，默认三步完成，接管前记录 DNSMasq 原值，停止或卸载时自动还原。"}},
+{"@type":"Question","name":"OpenWrt 25.12 起改用 apk 包格式，怎么安装？","acceptedAnswer":{"@type":"Answer","text":"25.12 起固件改用 apk 包格式，不能再安装 .ipk。下载 Release 中的 .apk 安装包上传到路由器，执行 apk add --allow-untrusted 安装，升级时重复执行即可；也可用离线 .run 自解压包（自动识别 opkg / apk，24.10 / 25.12 均可用）或 install.sh，OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 也均可用。"}},
+{"@type":"Question","name":"需要先手动安装 AdGuard Home 吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。插件自带内核安装流程，首次使用点击安装/更新内核即可；已存在 AdGuardHome.yaml 时会直接复用。"}},
+{"@type":"Question","name":"启用后不能上网怎么办？","acceptedAnswer":{"@type":"Answer","text":"在概览页点击停止并关闭自启，插件会恢复接管前的 DNSMasq 设置。仍异常可执行 /etc/init.d/adguardhome_lite stop 和 /etc/init.d/dnsmasq restart。"}},
+{"@type":"Question","name":"同时运行 Clash 时去广告不生效？","acceptedAnswer":{"@type":"Answer","text":"先检查 nft list chain inet fw4 agh_dns_redirect 是否有 redirect to :53。没有这条链时，重新保存一次接管 53 端口模式。"}},
+{"@type":"Question","name":"同时运行 PassWall 时，需要关闭它的 DNS 劫持吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。选「PassWall 前置」后，插件自建的 agh_dns_redirect 链使用 priority -102，先于 PassWall 的劫持收回 53 查询；上游自动指向 PassWall 的动态 DNS 端口（默认从 11400 起），过滤、逐设备统计与分流都能保留。"}},
+{"@type":"Question","name":"停止服务后面板打不开？","acceptedAnswer":{"@type":"Answer","text":"这是正常现象，面板随服务停止。重新点击启动服务即可；如果服务已运行仍打不开，检查 UCI 端口与 YAML address 是否一致。"}},
+{"@type":"Question","name":"重启后内核消失？","acceptedAnswer":{"@type":"Answer","text":"内核装在 /tmp 内存位置时会这样。重新安装内核，或在基础设置里把安装位置改到内置存储。"}},
+{"@type":"Question","name":"卸载后 DNS 会恢复吗？","acceptedAnswer":{"@type":"Answer","text":"会。正常停止或卸载时只写回接管前记录的 DNSMasq 端口、noresolv、resolvfile 和 server，不会写入公共 DNS。"}}
+]}
+</script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  /* 与插件面板 11-redesign.css 的暗色令牌保持一致 */
+  --bg:#0f1713;
+  --line:#2a3a32;--line-strong:#3a4d45;
+  --text:#e8f1ec;--muted:#c6d4cc;--dim:#8c9d94;
+  --accent:#5cc98a;--accent-soft:rgba(92,201,138,.13);--accent-line:rgba(92,201,138,.38);
+  --accent-ink:#062114;--accent-hover:#7ad9a1;--accent-shadow:0 12px 30px -14px rgba(92,201,138,.38);
+  --surface:#151f1a;--surface-2:#1a2620;--surface-3:#223129;--surface-4:#2a3a32;--popover:#151f1a;
+  --header-bg:rgba(15,23,19,.86);
+  --wash:#1a2620;--wash-2:#1a2620;--wash-3:#223129;
+  --grid:rgba(198,212,204,.06);
+  --dot:rgba(198,212,204,.24);--dot-soft:rgba(198,212,204,.27);--track:rgba(198,212,204,.14);
+  --code-text:#c6d4cc;--code-dim:#8c9d94;
+  --glow:rgba(92,201,138,.08);
+  --body-glow:radial-gradient(900px 480px at 72% -8%,rgba(92,201,138,.08),transparent 68%),radial-gradient(700px 420px at 4% 10%,rgba(198,212,204,.04),transparent 70%);
+  --panel-grad:linear-gradient(180deg,#151f1a,#0f1713);
+  --card-grad:linear-gradient(180deg,#151f1a,#151f1a);
+  --card-grad-soft:linear-gradient(180deg,#151f1a,#151f1a);
+  --chart-grad:linear-gradient(180deg,rgba(92,201,138,.62),rgba(92,201,138,.06));
+  --cta-bg:radial-gradient(640px 320px at 82% -10%,rgba(92,201,138,.12),transparent 70%),linear-gradient(180deg,#151f1a,#0f1713);
+  --cta-glow:radial-gradient(420px 180px at 100% 0%,rgba(92,201,138,.14),transparent 70%),rgba(92,201,138,.13);
+  --shadow:0 30px 80px -50px rgba(0,0,0,.72);
+  --sel-bg:rgba(92,201,138,.30);--sel-ink:#e8f1ec;
+  --sans:"Inter","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Noto Sans Mono",ui-monospace,monospace;
+  --r:14px;--nav:64px;--ease:cubic-bezier(.22,.61,.36,1);
+}
+@media (prefers-color-scheme:light){
+  :root{
+    /* 与插件面板 11-redesign.css 的亮色令牌保持一致 */
+    --bg:#f8faf9;
+    --line:#dfe6e1;--line-strong:#cbd6cf;
+    --text:#18231d;--muted:#3d4c44;--dim:#6b7a72;
+    --accent:#2f8f57;--accent-soft:#e2f2e8;--accent-line:#a9d8bb;
+    --accent-ink:#ffffff;--accent-hover:#267c4a;--accent-shadow:0 12px 30px -16px rgba(47,143,87,.35);
+    --surface:#ffffff;--surface-2:#f3f7f5;--surface-3:#e8efea;--surface-4:#ffffff;--popover:#ffffff;
+    --header-bg:rgba(248,250,249,.86);
+    --wash:#f3f7f5;--wash-2:#f3f7f5;--wash-3:#e8efea;
+    --grid:rgba(24,35,29,.06);
+    --dot:rgba(24,35,29,.18);--dot-soft:rgba(24,35,29,.22);--track:rgba(24,35,29,.11);
+    --code-text:#3d4c44;--code-dim:#6b7a72;
+    --glow:rgba(47,143,87,.10);
+    --body-glow:radial-gradient(900px 480px at 72% -8%,rgba(47,143,87,.10),transparent 68%),radial-gradient(700px 420px at 4% 10%,rgba(24,35,29,.04),transparent 70%);
+    --panel-grad:linear-gradient(180deg,#ffffff,#f8faf9);
+    --card-grad:linear-gradient(180deg,#ffffff,#ffffff);
+    --card-grad-soft:linear-gradient(180deg,#ffffff,#ffffff);
+    --chart-grad:linear-gradient(180deg,rgba(47,143,87,.45),rgba(47,143,87,.05));
+    --cta-bg:radial-gradient(640px 320px at 82% -10%,rgba(47,143,87,.10),transparent 70%),linear-gradient(180deg,#ffffff,#f3f7f5);
+    --cta-glow:radial-gradient(420px 180px at 100% 0%,rgba(47,143,87,.10),transparent 70%),#e2f2e8;
+    --shadow:0 1px 2px rgba(16,38,26,.04),0 18px 40px -32px rgba(16,38,26,.28);
+    --sel-bg:rgba(47,143,87,.22);--sel-ink:#18231d;
+  }
+}
+html{scroll-behavior:smooth;color-scheme:light dark;-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--text);
+  line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--body-glow);
+}
+.cursor-glow{position:fixed;left:0;top:0;width:720px;height:720px;margin:-360px 0 0 -360px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 62%);pointer-events:none;z-index:-1;opacity:0;transition:opacity .5s;will-change:transform}
+.cursor-glow.on{opacity:1}
+@media(hover:none){.cursor-glow{display:none}}
+.page-intro{position:fixed;inset:0;z-index:160;display:grid;place-items:center;overflow:hidden;pointer-events:auto;background:radial-gradient(700px 340px at 50% 50%,var(--accent-soft),transparent 70%),var(--bg);opacity:1;visibility:visible;transition:opacity .55s var(--ease),visibility .55s}
+.page-intro.done{opacity:0;visibility:hidden;pointer-events:none}
+.page-intro::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;opacity:.35;-webkit-mask-image:radial-gradient(ellipse 55% 55% at 50% 50%,#000,transparent 78%);mask-image:radial-gradient(ellipse 55% 55% at 50% 50%,#000,transparent 78%)}
+.page-intro::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.55;box-shadow:0 0 18px var(--accent-line);animation:bootScan 1.8s linear infinite}
+@keyframes bootScan{from{transform:translateY(0)}to{transform:translateY(100vh)}}
+.boot-glow{position:absolute;left:50%;top:50%;width:760px;height:380px;margin:-190px 0 0 -380px;background:radial-gradient(ellipse at center,var(--accent-soft),transparent 68%);pointer-events:none;z-index:0;animation:bootGlow 3.2s ease-in-out infinite}
+@keyframes bootGlow{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.08);opacity:1}}
+.boot-ripples{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:1}
+.boot-ripples i{position:absolute;left:0;top:0;width:180px;height:180px;margin:-90px 0 0 -90px;border:1px solid var(--accent-line);border-radius:50%;box-shadow:0 0 26px var(--accent-soft);opacity:0;animation:bootRipple 2.4s var(--ease) infinite}
+.boot-ripples i:nth-child(1){animation-delay:-.2s}
+.boot-ripples i:nth-child(2){animation-delay:-.8s}
+.boot-ripples i:nth-child(3){animation-delay:-1.4s}
+.boot-ripples i:nth-child(4){animation-delay:-2s}
+@keyframes bootRipple{0%{transform:scale(.3);opacity:0}10%{opacity:.55}55%{opacity:.18}100%{transform:scale(3.4);opacity:0}}
+.boot{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(86vw,344px)}
+.boot-mark{position:relative;width:64px;height:64px;display:grid;place-items:center;border:1px solid var(--accent-line);border-radius:18px;background:linear-gradient(160deg,var(--accent-soft),transparent);color:var(--accent)}
+.boot-mark svg{width:30px;height:30px}
+.boot-mark::after{content:"";position:absolute;inset:-8px;border:1px solid var(--accent-line);border-radius:24px;animation:bootRing 1.8s var(--ease) infinite}
+@keyframes bootRing{0%{transform:scale(.92);opacity:.7}70%{transform:scale(1.08);opacity:0}100%{opacity:0}}
+.boot-name{font-size:15px;font-weight:700;letter-spacing:.01em}
+.boot-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.boot-status{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:5px;font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--muted)}
+.boot-status b{color:var(--accent);font-weight:500}
+.boot-bar{width:100%;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.boot-bar i{display:block;width:0;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent-line),var(--accent));box-shadow:0 0 10px var(--accent-line)}
+.nav-load{position:fixed;top:0;left:0;right:0;height:2px;z-index:140;pointer-events:none;opacity:0;transition:opacity .2s}
+.nav-load.show{opacity:1}
+.nav-load i{display:block;height:100%;width:0;border-radius:0 2px 2px 0;background:linear-gradient(90deg,var(--accent-line),var(--accent));box-shadow:0 0 10px var(--accent-line)}
+.nav-load.show i{animation:navBar .55s var(--ease) forwards}
+@keyframes navBar{0%{width:0}65%{width:78%}100%{width:100%}}
+.section-pager{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:70;display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--header-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.section-pager.show{opacity:1;visibility:visible}
+.section-pager a{position:relative;display:flex;align-items:center;justify-content:flex-end;width:18px;height:14px}
+.section-pager i{width:5px;height:5px;border-radius:50%;background:var(--dot);transition:background .2s,transform .2s,box-shadow .2s}
+.section-pager span{position:absolute;right:25px;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;opacity:0;transform:translateX(4px);transition:opacity .2s,transform .2s;pointer-events:none}
+.section-pager a:hover i{background:var(--muted);transform:scale(1.2)}
+.section-pager a:hover span,.section-pager a:focus-visible span{opacity:1;transform:none}
+.section-pager a.active i{background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);transform:scale(1.15)}
+.section-pager a.active span{opacity:1;transform:none;color:var(--accent)}
+@media(max-width:1399px){
+  .section-pager{right:7px;left:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:10px;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .section-pager a{width:10px;height:6px;justify-content:center}
+  .section-pager i{width:4px;height:4px}
+  .section-pager span{display:none}
+  .section-pager a.active i{box-shadow:0 0 0 3px var(--accent-soft)}
+}
+@media(max-width:719px){.section-pager{display:none}}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+code,pre{font-family:var(--mono)}
+img,svg{display:block}
+::selection{background:var(--sel-bg);color:var(--sel-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.skip{position:fixed;top:-70px;left:16px;z-index:200;background:var(--accent);color:var(--accent-ink);padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;transition:top .2s}
+.skip:focus{top:12px}
+#progress{position:fixed;top:0;left:0;width:0;height:2px;z-index:120;background:var(--accent);box-shadow:0 0 12px var(--accent-line)}
+.shell{width:min(1180px,calc(100% - 48px));margin:0 auto}
+section[id]{scroll-margin-top:84px}
+.sec{padding:96px 0}
+
+/* 通用标题区 */
+.sec-head{display:flex;flex-direction:column;gap:18px;margin-bottom:40px}
+.sec-kicker{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.sec-kicker::before{content:"";width:26px;height:1px;background:var(--accent-line)}
+.sec-kicker .num{color:var(--dim);letter-spacing:.08em}
+.sec-head-row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:end}
+.sec-title{font-size:clamp(1.75rem,3.2vw,2.5rem);line-height:1.18;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+.sec-sub{color:var(--muted);font-size:.94rem;line-height:1.8;max-width:520px;text-wrap:pretty}
+.copy-lede{color:var(--muted);font-size:.94rem;line-height:1.8}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 19px;border-radius:10px;border:1px solid transparent;font-size:13.5px;font-weight:600;white-space:nowrap;transition:transform .2s var(--ease),background .2s,border-color .2s,color .2s}
+.btn svg{width:16px;height:16px;flex:0 0 auto}
+.btn-primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent-line),var(--accent-shadow)}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.btn-ghost{border-color:var(--line-strong);background:var(--wash);color:var(--text)}
+.btn-ghost:hover{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
+.btn-sm{height:36px;padding:0 14px;font-size:12.5px;border-radius:9px}
+.btn-sm svg{width:14px;height:14px}
+
+/* 顶部导航 */
+.site-head{position:fixed;top:0;left:0;right:0;z-index:100;border-bottom:1px solid transparent;transition:background .3s,border-color .3s,backdrop-filter .3s}
+.site-head.scrolled{background:var(--header-bg);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-bottom-color:var(--line)}
+.head-inner{height:var(--nav);display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:32px;height:32px;flex:0 0 auto;border:1px solid var(--accent-line);border-radius:9px;background:linear-gradient(160deg,var(--accent-soft),transparent);display:grid;place-items:center;color:var(--accent)}
+.brand-mark svg{width:17px;height:17px}
+.brand-txt strong{display:block;font-size:14px;font-weight:700;line-height:1.25;letter-spacing:.01em;white-space:nowrap}
+.brand-txt small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--dim);line-height:1.5}
+.links{margin-left:auto;display:flex;align-items:center;gap:2px}
+.links a{font-size:13px;color:var(--muted);padding:8px 12px;border-radius:7px;transition:color .2s,background .2s}
+.links a:hover{color:var(--text);background:var(--wash-3)}
+.links a.active{color:var(--text);background:var(--wash-3)}
+.head-actions{display:flex;align-items:center;gap:8px;margin-left:6px}
+.icon-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;color:var(--muted);transition:color .2s,border-color .2s,background .2s}
+.icon-btn:hover{color:var(--text);border-color:var(--line-strong);background:var(--wash-3)}
+.icon-btn svg{width:16px;height:16px}
+.burger{display:none;width:36px;height:36px;border:1px solid var(--line);border-radius:9px;place-items:center;background:transparent}
+.burger span,.burger span::before,.burger span::after{display:block;width:16px;height:1.5px;background:var(--text);border-radius:2px;position:relative;transition:.22s}
+.burger span::before,.burger span::after{content:"";position:absolute;left:0}
+.burger span::before{top:-5px}.burger span::after{top:5px}
+.burger.open span{background:transparent}
+.burger.open span::before{top:0;transform:rotate(45deg)}
+.burger.open span::after{top:0;transform:rotate(-45deg)}
+
+/* Hero */
+.hero{position:relative;padding:calc(var(--nav) + 84px) 0 76px}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:72px 72px;opacity:.55;
+  -webkit-mask-image:radial-gradient(ellipse 78% 72% at 50% 0%,#000 15%,transparent 76%);
+  mask-image:radial-gradient(ellipse 78% 72% at 50% 0%,#000 15%,transparent 76%);
+}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.02fr .98fr;gap:64px;align-items:center}
+.eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.eyebrow .tick{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);animation:pulse 2.6s infinite}
+.eyebrow .slash{color:var(--dim)}
+.eyebrow .ver{color:var(--accent)}
+.hero h1{font-size:clamp(1.85rem,3.7vw,3rem);line-height:1.08;letter-spacing:-.04em;font-weight:800;margin:22px 0 20px}
+.hero h1 .accent{color:var(--accent)}
+.h1-cn{white-space:nowrap}
+.hero .lede{max-width:540px;font-size:1rem;line-height:1.8;color:var(--muted)}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:30px}
+.hero-specs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0;margin-top:42px;padding-top:18px;border-top:1px solid var(--line)}
+.hero-specs div{padding:0 26px;border-right:1px solid var(--line)}
+.hero-specs div:first-child{padding-left:0}
+.hero-specs div:last-child{padding-right:0;border-right:0}
+.hero-specs b{display:block;font-family:var(--mono);font-size:1.1rem;font-weight:500;letter-spacing:-.02em;line-height:1.3;color:var(--text)}
+.hero-specs span{display:block;font-size:10.5px;color:var(--dim);margin-top:2px}
+
+/* Hero 控制台 */
+.hero-visual{min-width:0}
+.console{min-width:0;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel-grad);overflow:hidden;box-shadow:var(--shadow),0 0 0 1px var(--wash) inset}
+.console-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--wash-2)}
+.dots{display:flex;gap:6px;flex:0 0 auto}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.console-path{font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-live{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent-line);background:var(--accent-soft);padding:3px 8px;border-radius:999px}
+.chip-live i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 2.2s infinite}
+.console-body{padding:16px}
+.console-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
+.console-title{font-size:11.5px;color:var(--muted)}
+.console-time{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.stats{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.stat{padding:12px 13px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--wash-2)}
+.stat:nth-child(2n){border-right:0}
+.stat:nth-child(n+3){border-bottom:0}
+.stat b{display:block;font-family:var(--mono);font-size:1.32rem;font-weight:500;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums;transition:color .35s ease,text-shadow .35s ease}
+.stat b.hot{color:var(--accent)}
+.stat b.bump{color:var(--accent);text-shadow:0 0 18px var(--accent-soft)}
+.stat span{display:block;font-size:9.5px;color:var(--dim);margin-top:4px}
+.console-chart{display:flex;align-items:flex-end;gap:4px;height:54px;margin:14px 2px 0}
+.console-chart i{flex:1;min-height:5px;border-radius:2px 2px 0 0;background:var(--chart-grad);transition:height .8s var(--ease)}
+.chart-axis{display:flex;justify-content:space-between;margin:6px 2px 12px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chain{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--wash-2)}
+.chain-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:9.5px;color:var(--dim)}
+.chain-top b{font-family:var(--mono);font-weight:500;color:var(--accent)}
+.chain-nodes{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-family:var(--mono);font-size:9.5px}
+.node{white-space:nowrap;padding:3px 6px;border:1px solid var(--line);border-radius:4px;color:var(--muted);background:var(--surface-2)}
+.node.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.arrow{color:var(--dim);font-size:9px}
+.console-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.ok{display:inline-flex;align-items:center;gap:6px}
+.ok i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.uplink{display:flex;align-items:center;gap:7px;min-width:0;margin-top:9px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--wash-2);font-family:var(--mono);font-size:9.5px}
+.uplink i{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-line);animation:blink 2.2s infinite}
+.uplink-k{flex:0 0 auto;color:var(--dim)}
+.uplink-ip{flex:0 0 auto;color:var(--accent)}
+.uplink-path{flex:1 1 auto;min-width:0;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+
+/* 兼容性跑马灯 */
+.ticker{padding:0 0 2px;overflow:hidden}
+.ticker-inner{display:flex;align-items:center;gap:22px}
+.ticker-label{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.ticker-label i{width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.8}
+.ticker-window{position:relative;flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 92%,transparent)}
+.ticker-track{display:flex;width:max-content;animation:ticker 56s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.ticker-list{display:flex;align-items:center;flex:0 0 auto}
+.ticker-list span{display:flex;align-items:center;gap:12px;padding-right:30px;margin-right:30px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.ticker-list span i{width:3px;height:3px;border-radius:50%;background:var(--dot-soft)}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px var(--accent-soft)}50%{box-shadow:0 0 0 6px transparent}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* 特性 Bento */
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card-grad);padding:24px;overflow:hidden;transition:border-color .25s,transform .25s var(--ease),background .25s}
+.card:hover{border-color:var(--accent-line);transform:translateY(-3px)}
+.card .idx{position:absolute;top:17px;right:18px;font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.card .icon{width:21px;height:21px;color:var(--accent);margin-bottom:18px;opacity:.9}
+.card h3{font-size:.97rem;font-weight:600;letter-spacing:-.01em;margin-bottom:7px}
+.card p{font-size:.845rem;line-height:1.72;color:var(--muted)}
+.card .drawn{margin-top:auto;padding-top:18px}
+.span7{grid-column:span 7}.span5{grid-column:span 5}.span4{grid-column:span 4}
+.mini-term{border:1px solid var(--line);border-radius:8px;background:var(--surface-3);padding:10px 12px;font-family:var(--mono);font-size:10px;line-height:1.9;color:var(--dim)}
+.mini-term .p{color:var(--accent)}
+.mini-term .g{color:var(--muted)}
+.mini-term .dl{display:flex;align-items:center;gap:8px;margin-top:4px}
+.mini-term .track{flex:1;height:3px;border-radius:2px;background:var(--track);overflow:hidden}
+.mini-term .track i{display:block;height:100%;width:68%;background:var(--accent)}
+.mini-chain{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.mini-chain .n{padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface-3);color:var(--muted)}
+.mini-chain .n.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.mini-code{border-left:1px solid var(--accent-line);padding-left:10px;font-family:var(--mono);font-size:9.5px;line-height:1.9;color:var(--dim)}
+.mini-code b{font-weight:500;color:var(--accent)}
+.mini-metrics{display:flex;gap:22px;font-family:var(--mono)}
+.mini-metrics b{display:block;font-size:1.05rem;font-weight:500;letter-spacing:-.02em}
+.mini-metrics span{display:block;font-size:9px;color:var(--dim);margin-top:1px}
+.mini-steps{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.mini-steps span{padding:3px 6px;border:1px solid var(--line);border-radius:4px}
+.mini-steps span.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.mini-steps i{color:var(--dim);font-style:normal}
+.more-head{display:flex;align-items:center;gap:16px;margin:46px 0 4px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.more-head::after{content:"";flex:1;height:1px;background:var(--line)}
+.more-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
+.more-item{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.more-item .n{font-family:var(--mono);font-size:9.5px;color:var(--dim);padding-top:3px;flex:0 0 auto}
+.more-item h4{font-size:.86rem;font-weight:600;margin-bottom:3px}
+.more-item p{font-size:.79rem;line-height:1.7;color:var(--muted)}
+
+/* 分栏 */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
+.copy .sec-kicker{margin-bottom:16px}
+.copy h2{font-size:clamp(1.75rem,3.2vw,2.5rem);line-height:1.2;letter-spacing:-.03em;font-weight:700;margin-bottom:16px;text-wrap:balance}
+.check-list{display:grid;gap:12px;margin:24px 0;list-style:none}
+.check-list li{display:flex;gap:10px;font-size:.875rem;line-height:1.7;color:var(--muted)}
+.check-list svg{width:15px;height:15px;flex:0 0 auto;color:var(--accent);margin-top:4px}
+.check-list b{color:var(--text);font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-family:var(--mono);font-size:10px;letter-spacing:.02em;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--dim)}
+.pill.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+
+/* 拓扑卡片 */
+.topo-card{min-width:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card-grad-soft);overflow:hidden}
+.topo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--dim)}
+.topo-head b{font-weight:500;color:var(--text)}
+.topo-head em{font-style:normal;color:var(--accent)}
+.topo-body{padding:22px 20px}
+.topo-chain{display:grid;gap:22px}
+.topo-node{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.topo-node + .topo-node::before{content:"";position:absolute;left:50%;top:-22px;width:1px;height:22px;background:linear-gradient(180deg,transparent,var(--accent-line));transform:translateX(-50%)}
+.topo-node + .topo-node::after{content:"";position:absolute;left:50%;top:-9px;width:5px;height:5px;border-right:1px solid var(--accent-line);border-bottom:1px solid var(--accent-line);transform:translateX(-50%) rotate(45deg)}
+.topo-node .name{font-size:12px;font-weight:500;color:var(--text)}
+.topo-node .desc{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:2px}
+.topo-node .port{font-family:var(--mono);font-size:9px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;color:var(--dim);white-space:nowrap}
+.topo-node.on{border-color:var(--accent-line);background:var(--accent-soft)}
+.topo-node.on .name,.topo-node.on .port{color:var(--accent)}
+.topo-node.on .port{border-color:var(--accent-line)}
+.topo-note{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9.5px;line-height:1.95;color:var(--dim)}
+.topo-note code{color:var(--accent);word-break:break-all}
+
+/* 表格 */
+.table-wrap{min-width:0;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--wash-2)}
+.mode-table{margin-top:44px}
+table{width:100%;min-width:780px;border-collapse:collapse;font-size:12.5px}
+th,td{padding:13px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:var(--wash);white-space:nowrap}
+td{color:var(--muted);line-height:1.65}
+td:first-child{color:var(--text);font-weight:500}
+td.hl{color:var(--accent);background:var(--accent-soft)}
+th.hl{color:var(--accent)}
+
+/* 统计卡片 */
+.insight-card{min-width:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card-grad-soft);padding:22px}
+.insight-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:10px;color:var(--dim)}
+.live{display:inline-flex;align-items:center;gap:7px}
+.live i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 2.2s infinite}
+.big{display:flex;align-items:flex-end;gap:12px;margin-top:16px}
+.big b{font-family:var(--mono);font-size:clamp(2rem,4vw,2.7rem);font-weight:500;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.big span{font-size:.75rem;color:var(--dim);padding-bottom:4px}
+.delta{font-family:var(--mono);font-size:9.5px;color:var(--accent);border:1px solid var(--accent-line);background:var(--accent-soft);padding:2px 6px;border-radius:4px;margin-bottom:4px}
+.chart{margin:18px 0 6px}
+.chart svg{display:block;width:100%;height:auto}
+.chart-grid{stroke:var(--grid)}
+.chart-line{stroke:var(--accent)}
+.chart-dot{fill:var(--accent)}
+.chart-ring{stroke:var(--accent-line)}
+#areaFill stop{stop-color:var(--accent)}
+.chart-x{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.5px;color:var(--dim);margin-bottom:16px}
+.bars{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:92px 1fr 68px;align-items:center;gap:12px;font-size:10.5px;color:var(--muted)}
+.bar .track{height:4px;border-radius:2px;background:var(--accent-soft);overflow:hidden}
+.bar .fill{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent-line),var(--accent))}
+.bar b{text-align:right;font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.insight-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;color:var(--dim)}
+
+/* 三步 */
+.step-panel{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r);background:var(--wash-2)}
+.step{position:relative;padding:26px 24px}
+.step + .step{border-left:1px solid var(--line)}
+.step .n{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--accent)}
+.step h3{font-size:1rem;font-weight:600;margin:14px 0 8px}
+.step p{font-size:.845rem;line-height:1.75;color:var(--muted)}
+.step code{font-family:var(--mono);font-size:.88em;color:var(--accent);background:var(--accent-soft);padding:2px 5px;border-radius:3px}
+.step .meta{display:inline-flex;align-items:center;gap:6px;margin-top:16px;font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.step .meta i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
+
+/* 安装 */
+.term{min-width:0;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface-3);overflow:hidden}
+.term-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 14px;border-bottom:1px solid var(--line);background:var(--wash)}
+.term-dots{display:flex;gap:6px;padding:13px 0}
+.term-dots i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;margin-left:6px}
+.tab{font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--dim);padding:15px 10px 13px;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.term-label{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--dim)}
+.term-body{position:relative}
+.pane{display:none}
+.pane.on{display:block;animation:paneIn .32s var(--ease)}
+@keyframes paneIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.pane pre{padding:22px 18px;overflow-x:auto;font-size:12.5px;line-height:1.9;color:var(--code-text);max-width:100%}
+.pane .cmt{color:var(--code-dim)}
+.copy-btn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface-4);color:var(--dim);font-family:var(--mono);font-size:9.5px;transition:color .2s,border-color .2s}
+.copy-btn:hover{color:var(--accent);border-color:var(--accent-line)}
+.copy-btn svg{width:12px;height:12px}
+.notes{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;margin-top:26px;border-top:1px solid var(--line)}
+.note{display:flex;gap:10px;padding:16px 0;border-bottom:1px solid var(--line);font-size:.815rem;line-height:1.75;color:var(--muted)}
+.note svg{width:15px;height:15px;flex:0 0 auto;color:var(--accent);margin-top:3px;opacity:.85}
+.note b{color:var(--text);font-weight:600}
+.note:last-child{grid-column:1/-1}
+
+/* 兼容 */
+.compat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{min-width:0;border:1px solid var(--line);border-radius:var(--r);background:var(--wash-2);padding:22px}
+.panel h3{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;margin-bottom:16px}
+.panel h3 svg{width:16px;height:16px;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--mono);font-size:10px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--wash);white-space:nowrap}
+.chip.ok{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.chip.off{color:var(--dim);opacity:.55;text-decoration:line-through}
+.compat-foot{margin-top:18px;font-family:var(--mono);font-size:9.5px;line-height:1.9;color:var(--dim)}
+
+/* FAQ */
+.faq-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.faq-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--wash-2)}
+.faq-tab{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:7px;font-size:12px;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
+.faq-tab span{font-family:var(--mono);font-size:8.5px;line-height:1;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 5px;transition:color .2s,border-color .2s}
+.faq-tab:hover{color:var(--text);background:var(--wash-3)}
+.faq-tab.active{color:var(--accent);background:var(--accent-soft)}
+.faq-tab.active span{color:var(--accent);border-color:var(--accent-line)}
+.faq-hint{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.faq-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.faq-card{border:1px solid var(--line);border-radius:12px;background:var(--card-grad);overflow:hidden;transition:border-color .2s,background .2s;animation:faqIn .35s var(--ease) both}
+@keyframes faqIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.faq-card:hover{border-color:var(--line-strong)}
+.faq-card[open]{border-color:var(--accent-line);background:linear-gradient(180deg,var(--accent-soft),var(--wash-2))}
+.faq-card summary{display:flex;align-items:flex-start;gap:13px;padding:16px;list-style:none;cursor:pointer}
+.faq-card summary::-webkit-details-marker{display:none}
+.faq-no{flex:0 0 auto;padding-top:3px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.faq-q{flex:1;min-width:0}
+.faq-cat{display:block;margin-bottom:5px;font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.faq-text{display:block;font-size:.875rem;font-weight:500;line-height:1.55;color:var(--text);transition:color .2s}
+.faq-card summary:hover .faq-text{color:var(--accent)}
+.faq-card[open] .faq-cat{color:var(--accent)}
+.plus{position:relative;width:13px;height:13px;flex:0 0 auto;color:var(--dim)}
+.plus::before,.plus::after{content:"";position:absolute;background:currentColor;transition:transform .2s}
+.plus::before{left:0;top:6px;width:13px;height:1px}
+.plus::after{left:6px;top:0;width:1px;height:13px}
+.faq-card .plus{margin-top:4px}
+.faq-card[open] .plus{color:var(--accent)}
+.faq-card[open] .plus::after{transform:scaleY(0)}
+.faq-card p{padding:0 16px 17px 42px;font-size:.82rem;line-height:1.8;color:var(--muted)}
+.faq-card code{font-family:var(--mono);font-size:.9em;color:var(--accent);background:var(--accent-soft);padding:1px 4px;border-radius:3px;word-break:break-all}
+.faq-card p a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--accent-line)}
+.faq-more{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:20px 22px;border:1px solid var(--accent-line);border-radius:12px;background:var(--cta-glow)}
+.faq-more-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
+.faq-more .faq-cat{color:var(--accent);margin-bottom:0}
+.faq-more h3{font-size:1rem;line-height:1.4;letter-spacing:-.01em}
+.faq-more p{font-size:.82rem;line-height:1.7;color:var(--muted)}
+.faq-links{display:flex;flex-wrap:wrap;gap:6px}
+.faq-more .faq-links{flex:0 0 auto}
+.faq-links a{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:9.5px;color:var(--muted);transition:color .2s,border-color .2s,background .2s}
+.faq-links a:hover{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.faq-links svg{width:12px;height:12px}
+details[hidden]{display:none}
+.doc-link{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted);transition:color .2s}
+.doc-link:hover{color:var(--accent)}
+.doc-link svg{width:12px;height:12px;flex:0 0 auto}
+.doc-link-block{margin-top:18px}
+
+/* CTA */
+.cta{position:relative;overflow:hidden;border:1px solid var(--line-strong);border-radius:16px;padding:54px 44px;background:var(--cta-bg)}
+.cta::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:56px 56px;opacity:.3;-webkit-mask-image:radial-gradient(ellipse 70% 100% at 90% 0%,#000,transparent 72%);mask-image:radial-gradient(ellipse 70% 100% at 90% 0%,#000,transparent 72%)}
+.cta::after{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-line),transparent)}
+.cta-inner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:44px}
+.cta h2{font-size:clamp(1.7rem,3vw,2.35rem);line-height:1.2;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+.cta p{margin-top:10px;font-size:.9rem;color:var(--muted)}
+.cta-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,420px);flex:0 0 auto}
+.cta-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;height:82px;padding:0 8px;border:1px solid var(--line-strong);border-radius:10px;background:var(--wash);color:var(--text);font-size:12.5px;font-weight:600;white-space:nowrap;transition:border-color .2s,background .2s,color .2s,transform .2s var(--ease)}
+.cta-action svg{width:18px;height:18px;color:var(--muted);transition:color .2s,transform .2s}
+.cta-action:hover{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+.cta-action:hover svg{color:var(--accent)}
+
+/* 页脚 */
+footer{border-top:1px solid var(--line);padding:48px 0 26px;margin-top:84px;background:var(--wash-2)}
+.foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:36px}
+.foot-brand p{max-width:300px;margin-top:12px;font-size:.815rem;line-height:1.75;color:var(--muted)}
+.foot-col h4{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.foot-col a{display:block;padding:4px 0;font-size:.815rem;color:var(--muted);transition:color .2s}
+.foot-col a:hover{color:var(--accent)}
+.foot-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;line-height:1.8;color:var(--dim)}
+.totop{position:fixed;right:22px;bottom:22px;z-index:80;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:9px;background:var(--popover);color:var(--muted);box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(8px);transition:.25s}
+.totop.show{opacity:1;visibility:visible;transform:none}
+.totop:hover{color:var(--accent);border-color:var(--accent-line)}
+.totop svg{width:16px;height:16px}
+.toast{position:fixed;left:50%;bottom:28px;z-index:200;transform:translate(-50%,16px);padding:9px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--popover);color:var(--text);font-family:var(--mono);font-size:10.5px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 动效 */
+.reveal,.reveal-left,.reveal-right{opacity:0;transform:translateY(34px);filter:blur(6px);transition:opacity .95s var(--ease),transform .95s var(--ease),filter .95s var(--ease)}
+.reveal-left{transform:translateX(-30px) translateY(10px)}
+.reveal-right{transform:translateX(30px) translateY(10px)}
+.reveal.visible,.reveal-left.visible,.reveal-right.visible{opacity:1;transform:none;filter:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+body.nav-scrolling .reveal,body.nav-scrolling .reveal-left,body.nav-scrolling .reveal-right{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+
+/* 响应式 */
+@media(max-width:1080px){
+  .hero-grid{gap:44px}
+  .sec-head-row{gap:32px}
+  .split{gap:40px}
+  .faq-grid{gap:40px}
+}
+@media(max-width:980px){
+  .links{position:absolute;top:var(--nav);left:12px;right:12px;display:none;flex-direction:column;align-items:stretch;gap:2px;padding:8px;margin:0;background:var(--popover);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow)}
+  .links.open{display:flex}
+  .links a{padding:11px 12px;font-size:13.5px}
+  .head-actions{margin-left:auto}
+  .burger{display:grid}
+  .brand-txt small{display:none}
+  .hero{padding-top:calc(var(--nav) + 56px)}
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero-visual{width:100%;max-width:600px}
+  .sec-head-row{grid-template-columns:1fr;gap:14px;align-items:start}
+  .sec-sub{max-width:640px}
+  .split,.compat-grid{grid-template-columns:1fr}
+  .span7,.span5{grid-column:span 12}
+  .span4{grid-column:span 6}
+  .step-panel{grid-template-columns:1fr}
+  .step + .step{border-left:0;border-top:1px solid var(--line)}
+  .cta-inner{flex-direction:column;align-items:flex-start;gap:28px}
+  .cta{padding:44px 28px}
+  .foot-grid{grid-template-columns:1.4fr 1fr 1fr}
+  .foot-brand{grid-column:1/-1}
+}
+@media(max-width:720px){
+  .shell{width:calc(100% - 36px)}
+  .sec{padding:76px 0}
+  .hero{padding-bottom:60px}
+  .hero h1{letter-spacing:-.035em}
+  .hero-specs{grid-template-columns:1fr 1fr;gap:14px 0}
+  .hero-specs div{padding:0 18px}
+  .hero-specs div:nth-child(2n){border-right:0}
+  .hero-specs div:nth-child(2n+1){padding-left:0}
+  .bento{grid-template-columns:1fr}
+  .span7,.span5,.span4{grid-column:span 1}
+  .more-grid{grid-template-columns:1fr}
+  .faq-cards{grid-template-columns:1fr}
+  .faq-more{flex-direction:column;align-items:flex-start;gap:16px}
+  .notes{grid-template-columns:1fr}
+  .note:last-child{grid-column:auto}
+  .table-wrap{overflow-x:auto}
+  .cta{padding:36px 22px}
+  .foot-grid{grid-template-columns:1fr 1fr}
+  .foot-bottom{justify-content:flex-start}
+}
+@media(max-width:600px){
+  .gh{display:none}
+  .head-inner{gap:12px}
+  .brand-txt strong{font-size:13px}
+  .head-actions .btn-sm{padding:0 12px}
+  .ticker-inner{gap:14px}
+  .ticker-label{font-size:8.5px}
+  .ticker-list span{font-size:9px;padding-right:22px;margin-right:22px}
+  .faq-hint{display:none}
+  .hero-actions .btn{flex:1 1 auto}
+  .hero-actions .btn-primary{flex-basis:100%}
+  .console-path{display:none}
+  .term-label{display:none}
+  .term-head{padding-bottom:2px}
+  .tabs{width:100%;margin-left:0;border-top:1px solid var(--line)}
+  .tab{flex:1 1 auto;text-align:center;padding:11px 6px}
+  .toast{width:calc(100% - 32px);text-align:center}
+}
+@media(max-width:370px){
+  .head-actions .btn-primary{width:36px;padding:0}
+  .head-actions .btn-primary span{display:none}
+}
+@media(max-width:380px){
+  .cta-actions{grid-template-columns:1fr;width:100%}
+  .cta-action{flex-direction:row;height:52px;justify-content:flex-start;padding:0 14px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal,.reveal-left,.reveal-right{transform:none;filter:none;transition:opacity .8s ease}
+  .faq-card,.pane.on{animation:none}
+  .page-intro::after,.boot-mark::after{animation:none}
+}
+</style>
+<noscript><style>.reveal,.reveal-left,.reveal-right{opacity:1!important;transform:none!important;filter:none!important}.page-intro{display:none!important}</style></noscript>
+</head>
+<body>
+<div class="page-intro" id="pageIntro" aria-hidden="true">
+  <div class="boot-glow" aria-hidden="true"></div>
+  <div class="boot-ripples" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="boot">
+    <div class="boot-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.4c0 4.5-2.9 7.7-7 9.1-4.1-1.4-7-4.6-7-9.1V6z"/><path d="m9.2 12 1.9 1.9 3.7-3.9"/></svg>
+    </div>
+    <div class="boot-name">AdGuard Home 管理中心</div>
+    <div class="boot-sub">OpenWrt / LuCI</div>
+    <div class="boot-status"><span id="bootStatus">载入界面资源</span><b id="bootPct">0%</b></div>
+    <div class="boot-bar"><i id="bootBar"></i></div>
+  </div>
+</div>
+<div class="nav-load" id="navLoad" aria-hidden="true"><i></i></div>
+<div class="cursor-glow" aria-hidden="true"></div>
+<a class="skip" href="#main">跳到主要内容</a>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="site-head" id="nav">
+  <div class="shell head-inner">
+    <a class="brand" href="#top" aria-label="AdGuard Home 管理中心首页">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.4c0 4.5-2.9 7.7-7 9.1-4.1-1.4-7-4.6-7-9.1V6z"/><path d="m9.2 12 1.9 1.9 3.7-3.9"/></svg>
+      </span>
+      <span class="brand-txt"><strong>AdGuard Home 管理中心</strong><small>OpenWrt / LuCI</small></span>
+    </a>
+    <nav class="links" id="navLinks" aria-label="主导航">
+      <a href="#top">首页</a>
+      <a href="#features">特性</a>
+      <a href="#dns">DNS 接管</a>
+      <a href="#start">上手</a>
+      <a href="#install">安装</a>
+      <a href="#compat">兼容性</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="head-actions">
+      <a class="icon-btn gh" href="https://github.com/Ozero-top/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4 18.3 4.3 18.3 4.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+      </a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases" target="_blank" rel="noopener noreferrer" aria-label="下载安装">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>下载安装</span>
+      </a>
+      <button class="burger" id="burger" aria-label="切换菜单" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<nav class="section-pager" id="sectionPager" aria-label="页面章节">
+  <a href="#top" data-section="top" aria-label="概览"><span>Overview</span><i></i></a>
+  <a href="#features" data-section="features" aria-label="特性"><span>Features</span><i></i></a>
+  <a href="#dns" data-section="dns" aria-label="DNS 接管"><span>DNS</span><i></i></a>
+  <a href="#insight" data-section="insight" aria-label="统计"><span>Insight</span><i></i></a>
+  <a href="#start" data-section="start" aria-label="快速上手"><span>Start</span><i></i></a>
+  <a href="#install" data-section="install" aria-label="安装"><span>Install</span><i></i></a>
+  <a href="#compat" data-section="compat" aria-label="兼容性"><span>Compat</span><i></i></a>
+  <a href="#compare" data-section="compare" aria-label="对比"><span>Compare</span><i></i></a>
+  <a href="#faq" data-section="faq" aria-label="常见问题"><span>FAQ</span><i></i></a>
+</nav>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow reveal"><span class="tick"></span>OpenWrt / ImmortalWrt / iStoreOS<span class="slash">/</span><span class="ver" data-version>v1.3.13-22</span></p>
+        <h1 class="reveal d1">AdGuard Home <span class="h1-cn">管理中心</span><br><span class="accent">三步解决广告烦恼</span></h1>
+        <p class="lede reveal d1">自动识别架构安装官方内核，一键接管 DNS，页内查看拦截统计。不用手改配置文件，停止或卸载自动恢复原 DNS；插件本身也能在页面内更新。</p>
+        <div class="hero-actions reveal d2">
+          <a class="btn btn-primary" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>下载安装</span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/Ozero-top/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4 18.3 4.3 18.3 4.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+            <span>GitHub仓库</span>
+          </a>
+          <a class="btn btn-ghost" href="https://cloud.ozero.top/OpenWRT/2.OpenWRT%E6%8F%92%E4%BB%B6%E5%BA%93/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5a4.75 4.75 0 0 1-.5 9.5Z"/><path d="M12 12v6"/><path d="m9.5 15.5 2.5 2.5 2.5-2.5"/></svg>
+            <span>云盘下载</span>
+          </a>
+          <a class="btn btn-ghost" href="https://cloud.ozero.top/OpenWRT/2.OpenWRT%E6%8F%92%E4%BB%B6%E5%BA%93/luci-app-adguardhome-lite/%E6%89%8B%E6%9C%BA%E7%AB%AF%E5%AE%89%E8%A3%85%E5%8C%85" target="_blank" rel="noopener noreferrer" title="手机端安装包（云盘）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+            <span>手机端下载</span>
+          </a>
+        </div>
+        <div class="hero-specs reveal d3">
+          <div><b>3 步</b><span>完成配置</span></div>
+          <div><b>5 种</b><span>DNS 接管方式</span></div>
+          <div><b>10s</b><span>统计刷新间隔</span></div>
+          <div><b>ipk / apk</b><span>双包格式</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal-right">
+        <div class="console" aria-label="插件概览界面示意">
+          <div class="console-head">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="console-path">luci / services / adguardhome-lite</span>
+            <span class="chip-live"><i></i>运行中</span>
+          </div>
+          <div class="console-body">
+            <div class="console-title-row"><span class="console-title">今日过滤统计</span><span class="console-time" id="consoleTime">16:12:08 · auto 10s</span></div>
+            <div class="stats">
+              <div class="stat"><b data-stat="queries">322,289</b><span>DNS 查询</span></div>
+              <div class="stat"><b class="hot" data-stat="blocked">278,281</b><span>已拦截（广告 / 跟踪）</span></div>
+              <div class="stat"><b data-stat="malicious">1,723</b><span>恶意 / 钓鱼</span></div>
+              <div class="stat"><b data-stat="adult">738</b><span>成人内容拦截</span></div>
+            </div>
+            <div class="console-chart" id="consoleChart" aria-hidden="true">
+              <i style="height:28%"></i><i style="height:36%"></i><i style="height:31%"></i><i style="height:48%"></i><i style="height:42%"></i><i style="height:58%"></i><i style="height:50%"></i><i style="height:66%"></i><i style="height:60%"></i><i style="height:74%"></i><i style="height:64%"></i><i style="height:82%"></i><i style="height:72%"></i><i style="height:88%"></i><i style="height:80%"></i><i style="height:94%"></i>
+            </div>
+            <div class="chart-axis" id="chartAxis" aria-hidden="true"><span>--:--</span><span>--:--</span><span>--:--</span><span>--:--</span></div>
+            <div class="chain">
+              <div class="chain-top"><span>当前链路</span><b>接管 53 端口</b></div>
+              <div class="chain-nodes">
+                <span class="node">客户端</span><span class="arrow">→</span>
+                <span class="node on">:53 AGH</span><span class="arrow">→</span>
+                <span class="node">:1745 DNSMasq</span><span class="arrow">→</span>
+                <span class="node">:7874 Clash DNS</span>
+              </div>
+            </div>
+            <div class="uplink" aria-hidden="true">
+              <i></i><span class="uplink-k">远程面板</span>
+              <span class="uplink-ip">183.***.***.***:13800</span>
+              <span class="uplink-path">/cgi-bin/luci/admin/services/adguardhome-lite</span>
+            </div>
+            <div class="console-foot"><span class="ok"><i></i>防护已开启 · 5 类预置规则</span><span>panel :13800</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="shell ticker-inner">
+      <span class="ticker-label"><i></i>Runs on</span>
+      <div class="ticker-window">
+        <div class="ticker-track">
+          <div class="ticker-list">
+            <span><i></i>OpenWrt 23.05 / 24.10</span><span><i></i>OpenWrt 25.12+ apk</span><span><i></i>ImmortalWrt</span><span><i></i>iStoreOS</span><span><i></i>Kwrt</span><span><i></i>x86_64 / 386</span><span><i></i>ARM64 / ARM v7</span><span><i></i>MIPS / MIPSel</span><span><i></i>RISC-V 64</span><span><i></i>GPL-3.0</span>
+          </div>
+          <div class="ticker-list">
+            <span><i></i>OpenWrt 23.05 / 24.10</span><span><i></i>OpenWrt 25.12+ apk</span><span><i></i>ImmortalWrt</span><span><i></i>iStoreOS</span><span><i></i>Kwrt</span><span><i></i>x86_64 / 386</span><span><i></i>ARM64 / ARM v7</span><span><i></i>MIPS / MIPSel</span><span><i></i>RISC-V 64</span><span><i></i>GPL-3.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec" id="features">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">01</span>Capabilities</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">把复杂的部分，收进一个页面</h2>
+          <p class="sec-sub">装内核、接 DNS、看状态，三步完成。查询日志与过滤开关都在页内，细粒度的高级项仍可在 AdGuard Home 面板调整。</p>
+        </div>
+      </div>
+
+      <div class="bento">
+        <article class="card span7 reveal">
+          <span class="idx">01</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <h3>一键装内核</h3>
+          <p>自动识别 CPU 架构，从官方源下载最新正式版、预发布版或旧版本；GitHub 反代与 fake-IP 兜底，下载进度实时可见，有新版会在概览提示。</p>
+          <div class="drawn">
+            <div class="mini-term">
+              <div><span class="p">$</span> agh-core detect</div>
+              <div><span class="p">→</span> aarch64 · linux-arm64</div>
+              <div><span class="p">↓</span> AdGuardHome_linux_arm64.tar.gz <span class="g">68%</span></div>
+              <div class="dl"><span class="track"><i></i></span><span class="g">2.8 MB/s</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card span5 reveal d1">
+          <span class="idx">02</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg>
+          <h3>低侵入接管</h3>
+          <p>接管 53 端口，DNSMasq 自动让到 1745；停止或卸载时按原值恢复，不写公共 DNS。</p>
+          <div class="drawn">
+            <div class="mini-chain">
+              <span class="n">客户端</span><span>→</span><span class="n on">:53 AGH</span><span>→</span><span class="n">:1745 DNSMasq</span><span>→</span><span class="n">WAN</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card span4 reveal">
+          <span class="idx">03</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <h3>兼容 Clash / PassWall</h3>
+          <p>自建 agh_dns_redirect 链，在 DNS 劫持之前收回 53 查询；Clash 劫持目标写 53、1745 还是 7874 都不影响过滤，PassWall 的 DNS 劫持也不必关闭。</p>
+          <div class="drawn">
+            <div class="mini-code">chain <b>agh_dns_redirect</b><br>priority <b>-102</b> · redirect to :53</div>
+          </div>
+        </article>
+
+        <article class="card span4 reveal d1">
+          <span class="idx">04</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+          <h3>页内看统计</h3>
+          <p>概览直接读取统计接口，查询、拦截、恶意/钓鱼与大人内容一屏看完，每 2 秒随状态刷新。</p>
+          <div class="drawn">
+            <div class="mini-metrics"><div><b>322,289</b><span>查询</span></div><div><b style="color:var(--accent)">278,281</b><span>已拦截</span></div></div>
+          </div>
+        </article>
+
+        <article class="card span4 reveal d2">
+          <span class="idx">05</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg>
+          <h3>页内在线更新</h3>
+          <p>发现新版本直接在概览更新：国内加速 / GitHub 直连两种渠道自动回退，进度、阶段和失败原因实时可见。</p>
+          <div class="drawn">
+            <div class="mini-steps"><span class="on">下载</span><i>→</i><span>校验</span><i>→</i><span>重启</span><span>· 通用 / 安装包</span></div>
+          </div>
+        </article>
+      </div>
+
+      <p class="more-head">More capabilities</p>
+      <div class="more-grid reveal">
+        <div class="more-item"><span class="n">06</span><div><h4>按设备放行</h4><p>指定不参与接管的接口或客户端 IP/CIDR，这些查询直接交给 DNSMasq，不进入 AdGuard Home。</p></div></div>
+        <div class="more-item"><span class="n">07</span><div><h4>配置可维护</h4><p>保存前自动 --check-config 并留备份；预置规则按 512MB / 1GB / 2GB+ 分档订阅，白名单默认添加但不启用。</p></div></div>
+        <div class="more-item"><span class="n">08</span><div><h4>防 DoH 绕过</h4><p>一个开关写入 9 条常见加密 DNS 拦截规则，浏览器和应用无法绕过过滤；关闭即按域名清理干净。</p></div></div>
+        <div class="more-item"><span class="n">09</span><div><h4>过滤源可切换</h4><p>预置规则支持 jsDelivr / GitHub 直连 / 自建备用三种下载源，切换后已有订阅原地改址并立即重新下载，失败自动换源。</p></div></div>
+        <div class="more-item"><span class="n">10</span><div><h4>暗黑主题</h4><p>概览右上角一键切换暗色 / 浅色，选择保存在浏览器本地；首屏按主题渲染，刷新不再闪浅色。</p></div></div>
+        <div class="more-item"><span class="n">11</span><div><h4>旧版清理</h4><p>自动检测旧版 luci-app-adguardhome、旧 LuCI 文件、旧内核与 opkg 升级遗留的旧配置模板，可一键清理；文件先备份，配置与统计保留。</p></div></div>
+        <div class="more-item"><span class="n">12</span><div><h4>DNS 自检</h4><p>一键只读检查内核、进程、管理端口与本机 53 查询链路，不修改任何配置；失败项直接给出原因。</p></div></div>
+        <div class="more-item"><span class="n">13</span><div><h4>异常自动回退</h4><p>内核异常退出后 30 秒内自动恢复 DNSMasq，避免全屋断解析；设置保存或配置校验失败都会自动回滚。</p></div></div>
+        <div class="more-item"><span class="n">14</span><div><h4>强制更新 / 降级</h4><p>可强制重装当前版本，或指定历史版本降级；更新前自动备份 UCI 配置，降级后不会反复提示更新。</p></div></div>
+        <div class="more-item"><span class="n">15</span><div><h4>家长控制保护</h4><p>开启前先试拨 AdGuard 家庭 DNS，连不上直接拒绝；运行中连不上会由看护进程自动关闭，避免全屋断网。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="dns">
+    <div class="shell split">
+      <div class="copy reveal-left">
+        <p class="sec-kicker"><span class="num">02</span>DNS Takeover</p>
+        <h2>接管 53 端口，<br>先过滤再分流</h2>
+        <p class="copy-lede">设备发出的 DNS 查询先进入 AdGuard Home 过滤，再交给 DNSMasq 和上游。逐设备统计、Clash fake-IP 与 PassWall 的国内外分流都能保留。</p>
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>接管 53 端口</b>：默认推荐，能看到每台设备的真实 IP。</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>Clash 共存</b>：agh_dns_redirect 链优先收回查询，不被劫持绕过。</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>PassWall 共存</b>：收回链提到 priority -102，先于 PassWall 的劫持，上游指向它的动态 DNS 端口。</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>停止即恢复</b>：切回接管前的端口、noresolv、resolvfile 和上游。</span></li>
+        </ul>
+        <div class="pills">
+          <span class="pill on">接管 53</span>
+          <span class="pill">PassWall 前置</span>
+          <span class="pill">DNSMasq 上游</span>
+          <span class="pill">Clash 前置</span>
+          <span class="pill">仅面板</span>
+        </div>
+        <a class="doc-link doc-link-block" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式" target="_blank" rel="noopener noreferrer">
+          五种接管方式详解
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="topo-card reveal-right">
+        <div class="topo-head"><b>查询走向</b><em>接管 53 端口</em></div>
+        <div class="topo-body">
+          <div class="topo-chain">
+            <div class="topo-node">
+              <div><div class="name">局域网设备</div><div class="desc">手机 / 电脑 / 电视 → 路由器</div></div>
+              <span class="port">LAN</span>
+            </div>
+            <div class="topo-node on">
+              <div><div class="name">AdGuard Home</div><div class="desc">过滤广告、跟踪与恶意域名</div></div>
+              <span class="port">:53</span>
+            </div>
+            <div class="topo-node">
+              <div><div class="name">DNSMasq</div><div class="desc">系统 DNS 让位，继续处理本地域名与 DHCP</div></div>
+              <span class="port">:1745</span>
+            </div>
+            <div class="topo-node">
+              <div><div class="name">Clash DNS / WAN DNS</div><div class="desc">开了 Clash「DNS 转发」才走 :7874（fake-IP、分流），否则直接用运营商 DNS</div></div>
+              <span class="port">:7874</span>
+            </div>
+          </div>
+          <div class="topo-note">检查收回规则：<code>nft list chain inet fw4 agh_dns_redirect</code><br>看到 <code>redirect to :53</code> 即为正常。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shell">
+      <div class="table-wrap mode-table reveal">
+        <table>
+          <thead><tr><th>接管方式</th><th>完整链路</th><th class="hl">适合场景</th><th>逐设备统计</th></tr></thead>
+          <tbody>
+            <tr><td>接管 53 端口</td><td>客户端 → 53 AGH → 1745 DNSMasq → 上游（开了 Clash「DNS 转发」为 7874 Clash DNS，否则 WAN / ISP DNS）</td><td class="hl">默认推荐，装了 Clash 也能用</td><td>支持</td></tr>
+            <tr><td>PassWall 前置</td><td>客户端 → 53 AGH → 11400 起 PassWall DNS → 分流</td><td class="hl">用 PassWall 分流，不想关它的 DNS 劫持</td><td>支持</td></tr>
+            <tr><td>DNSMasq 上游</td><td>客户端 → 53 DNSMasq → 5333 AGH → 自动上游</td><td class="hl">不想让 AGH 占 53，且没有程序抢 53</td><td>不支持</td></tr>
+            <tr><td>Clash 前置</td><td>客户端 → Clash 劫持 → 7874 Clash DNS → 5335 AGH → 真实 DNS</td><td class="hl">不想让 AGH 占 53</td><td>不支持</td></tr>
+            <tr><td>仅面板</td><td>不接管 DNS，仅提供管理面板</td><td class="hl">先体验面板或手动接管</td><td>不支持</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="insight">
+    <div class="shell split">
+      <div class="insight-card reveal-left">
+        <div class="insight-top"><span class="live"><i></i>过滤统计</span><span>更新于 16:12 · 每 2 秒</span></div>
+        <div class="big"><b>322,289</b><span>DNS 查询</span><span class="delta">+18.4%</span></div>
+        <div class="chart" aria-hidden="true">
+          <svg viewBox="0 0 360 110">
+            <defs>
+              <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/>
+                <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/>
+              </linearGradient>
+            </defs>
+            <g class="chart-grid" stroke="currentColor" stroke-width="1">
+              <line x1="0" y1="20" x2="360" y2="20"/>
+              <line x1="0" y1="50" x2="360" y2="50"/>
+              <line x1="0" y1="80" x2="360" y2="80"/>
+              <line x1="0" y1="109" x2="360" y2="109"/>
+            </g>
+            <path d="M0 92 L30 86 L60 88 L90 78 L120 82 L150 68 L180 74 L210 60 L240 66 L270 48 L300 54 L330 38 L360 30 L360 110 L0 110 Z" fill="url(#areaFill)"/>
+            <path class="chart-line" d="M0 92 L30 86 L60 88 L90 78 L120 82 L150 68 L180 74 L210 60 L240 66 L270 48 L300 54 L330 38 L360 30" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle class="chart-dot" cx="348" cy="34" r="3"/>
+            <circle class="chart-ring" cx="348" cy="34" r="7" fill="none" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="chart-x" aria-hidden="true"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div>
+        <div class="bars">
+          <div class="bar"><span>已拦截</span><span class="track"><span class="fill" style="width:86%"></span></span><b>278,281</b></div>
+          <div class="bar"><span>恶意 / 钓鱼</span><span class="track"><span class="fill" style="width:42%"></span></span><b>1,723</b></div>
+          <div class="bar"><span>大人内容</span><span class="track"><span class="fill" style="width:24%"></span></span><b>738</b></div>
+        </div>
+        <div class="insight-foot"><span>数据来自 AdGuard Home 统计接口</span><span>auto refresh</span></div>
+      </div>
+
+      <div class="copy reveal-right">
+        <p class="sec-kicker"><span class="num">03</span>Insight</p>
+        <h2>不用打开控制台，<br>拦截数据就在首页</h2>
+        <p class="copy-lede">概览页直接读取 AdGuard Home 统计接口，省去来回切换面板。查询数、拦截数、恶意/钓鱼与大人内容一屏看完。</p>
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>四项指标</b>：查询、已拦截、恶意/钓鱼、大人内容。</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>2 秒刷新</b>：跟随状态接口自动更新，无需手动刷新。</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span><b>规则状态可见</b>：过滤规则、内核版本、面板端口一目了然。</span></li>
+        </ul>
+        <a class="btn btn-ghost" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/功能说明" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          <span>了解统计说明</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="start">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">04</span>Quick Start</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">从空白路由器，到全屋过滤</h2>
+          <p class="sec-sub">不需要命令行经验。三步完成后，用默认账号登录控制台，再按需添加规则。</p>
+        </div>
+      </div>
+      <div class="step-panel reveal">
+        <article class="step">
+          <span class="n">STEP 01</span>
+          <h3>安装内核</h3>
+          <p>概览页点「安装/更新内核」，插件自动识别架构并从官方源下载，进度实时显示；失败会回退 GitHub 直连，有新版会在版本旁提示。</p>
+          <span class="meta"><i></i>约 1–3 分钟</span>
+        </article>
+        <article class="step">
+          <span class="n">STEP 02</span>
+          <h3>一键启用</h3>
+          <p>从内置模板生成 AdGuardHome.yaml，默认接管 53 端口，DNSMasq 自动移到 1745。</p>
+          <span class="meta"><i></i>配置自动写入</span>
+        </article>
+        <article class="step">
+          <span class="n">STEP 03</span>
+          <h3>打开控制台</h3>
+          <p>使用 <code>admin / admin123</code> 登录，添加过滤规则、查看日志或调整上游。</p>
+          <span class="meta"><i></i>首次登录后改密码</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="install">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">05</span>Install</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">选一种方式，装到路由器上</h2>
+          <p class="sec-sub">新版 LuCI、旧版 LuCI、24.10 及更早的 ipk 与 25.12 起的 apk 包格式、国内网络都有对应方案；离线 .run 自解压包自动识别 opkg / apk，24.10 / 25.12 均可用。同一台设备只装一个。</p>
+        </div>
+      </div>
+
+      <div class="term reveal">
+        <div class="term-head">
+          <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="tabs" role="tablist" aria-label="安装方式">
+            <button class="tab active" data-tab="ipk" role="tab" aria-selected="true">ipk</button>
+            <button class="tab" data-tab="run" role="tab" aria-selected="false">离线 run</button>
+            <button class="tab" data-tab="apk" role="tab" aria-selected="false">apk（25.12+）</button>
+            <button class="tab" data-tab="proxy" role="tab" aria-selected="false">国内反代</button>
+            <button class="tab" data-tab="force" role="tab" aria-selected="false">强制更新</button>
+          </div>
+          <span class="term-label">bash · root@router</span>
+        </div>
+        <div class="term-body">
+          <div class="pane on" data-pane="ipk">
+            <pre><span class="cmt"># 新版 LuCI：上传后在 /tmp 执行</span>
+opkg install /tmp/luci-app-adguardhome-lite_1.3.13-22_all.ipk
+
+<span class="cmt"># 旧版 LuCI（22.03 及更早）请把包名换成</span>
+<span class="cmt"># luci-app-adguardhome-lite_1.3.13-22-legacy_all.ipk</span></pre>
+            <button class="copy-btn" data-copy="ipk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+          </div>
+          <div class="pane" data-pane="run">
+            <pre><span class="cmt"># 离线自解压包，内含 ipk 与 apk 包，自动识别 opkg / apk 系统（24.10 / 25.12 均可用）</span>
+sh /tmp/luci-app-adguardhome-lite_1.3.13-22.run</pre>
+            <button class="copy-btn" data-copy="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+          </div>
+          <div class="pane" data-pane="apk">
+            <pre><span class="cmt"># OpenWrt / iStoreOS 25.12+：上传 .apk 安装包到 /tmp 后执行</span>
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk
+
+<span class="cmt"># 升级时下载新版本重复执行；卸载用 apk del luci-app-adguardhome-lite</span>
+
+<span class="cmt"># 也可用 SSH 工具或路由器终端逐条命令输入，添加软件源安装（一次配置，之后可 apk upgrade）</span>
+mkdir -p /etc/apk/keys
+curl -fsSL https://agh.ten-zero.xyz/agh-apk.pem -o /etc/apk/keys/agh-apk.pem
+sed -i '\#^https://agh.ten-zero.xyz/all$#d' /etc/apk/repositories.d/customfeeds.list
+echo "https://agh.ten-zero.xyz/all/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
+apk update
+apk add luci-app-adguardhome-lite</pre>
+            <button class="copy-btn" data-copy="apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+          </div>
+          <div class="pane" data-pane="proxy">
+            <pre><span class="cmt"># 国内网络：脚本与文件都走反代</span>
+curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -m https://gh-proxy.org</pre>
+            <button class="copy-btn" data-copy="proxy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+          </div>
+          <div class="pane" data-pane="force">
+            <pre><span class="cmt"># 强制更新：不升版也能覆盖同版本文件，直接装 main 分支最新代码</span>
+curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -f
+
+<span class="cmt"># 国内网络</span>
+curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite/main/install.sh | sh -s -- -f -m https://gh-proxy.org</pre>
+            <button class="copy-btn" data-copy="force"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes reveal d1">
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+          <span><b>同一设备只装一个。</b>modern 用于 23.05 / 24.10，legacy 用于 22.03 及更早。</span>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/></svg>
+          <span><b>先卸载旧插件。</b>与 luci-app-adguardhome 冲突，旧服务需先停止。</span>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+          <span><b>校验文件。</b>Release 页提供 SHA256SUMS，可核对安装包完整性。</span>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          <span><b>25.12 用 .apk 安装包。</b>上传到 <code>/tmp</code> 后 <code>apk add --allow-untrusted</code> 安装，升级重复执行即可；也可用离线 <code>.run</code>（自动识别 opkg / apk，24.10 / 25.12 均可用）或 <code>install.sh</code>。OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 同样可用脚本或 <code>.run</code> 安装。</span>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          <span><b>已装旧版可页内更新。</b>概览页出现「发现新版本，立即更新」后，选国内加速或 GitHub 直连，通用模式跨固件通用；安装包模式更快，失败会自动回退通用模式。更新会短暂重启 AdGuard Home，配置保留。</span>
+        </div>
+      </div>
+      <a class="doc-link doc-link-block" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级" target="_blank" rel="noopener noreferrer">
+        安装与升级完整说明
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec" id="compat">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">06</span>Compatibility</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">不挑架构，也不挑 LuCI 版本</h2>
+          <p class="sec-sub">覆盖常见软路由、硬路由与开发板；新旧 LuCI 分别提供安装包，25.12 起固件改用 apk 包格式，提供 .apk 安装包；离线 .run 自解压包同时支持 24.10 / 25.12。</p>
+        </div>
+      </div>
+      <div class="compat-grid">
+        <div class="panel reveal-left">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>固件与安装方式</h3>
+          <div class="chips">
+            <span class="chip ok">OpenWrt 23.05 / 24.10</span>
+            <span class="chip ok">ImmortalWrt</span>
+            <span class="chip ok">iStoreOS 24.10</span>
+            <span class="chip ok">OpenWrt 25.12+（apk）</span>
+            <span class="chip ok">离线 .run（24.10 / 25.12）</span>
+            <span class="chip">OpenWrt 22.03 legacy</span>
+            <span class="chip">Kwrt 25.12</span>
+          </div>
+          <p class="compat-foot">实测：iStoreOS 24.10 / 25.12 x86_64、Kwrt aarch64<br>内核：AdGuard Home v0.107.80 与 v1.0.0-b.2</p>
+        </div>
+        <div class="panel reveal-right">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>CPU 架构</h3>
+          <div class="chips">
+            <span class="chip ok">x86_64 / 386</span>
+            <span class="chip ok">ARM64</span>
+            <span class="chip ok">ARM v5 / v6 / v7 / v8</span>
+            <span class="chip ok">MIPS / MIPSel</span>
+            <span class="chip ok">MIPS64 / MIPS64el</span>
+            <span class="chip ok">RISC-V 64</span>
+            <span class="chip ok">PPC64LE</span>
+            <span class="chip off">LoongArch</span>
+          </div>
+          <p class="compat-foot">自动识别架构并匹配官方内核文件，不用手动选包。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="compare">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">07</span>Comparison</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">和手动配置、旧插件比，省在哪</h2>
+          <p class="sec-sub">把容易出错的步骤自动化，把不该改的系统配置原样恢复。</p>
+        </div>
+      </div>
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>环节</th><th>手动配置</th><th class="hl">AdGuard Home 管理中心</th><th>传统插件</th></tr></thead>
+          <tbody>
+            <tr><td>内核安装</td><td>手动找架构、找下载地址</td><td class="hl">自动识别 + 官方源 + 反代兜底</td><td>部分支持</td></tr>
+            <tr><td>DNS 接管</td><td>手改 DNSMasq，容易断网</td><td class="hl">五种方式一键切换，写入后回读校验</td><td>需手动配置</td></tr>
+            <tr><td>代理共存</td><td>关掉 Clash / PassWall 的 DNS 劫持，或手写防火墙规则</td><td class="hl">自建收回链，两者的 DNS 劫持都不用关</td><td>需手动配置</td></tr>
+            <tr><td>停止 / 卸载</td><td>手动恢复原配置</td><td class="hl">按接管前原值自动还原</td><td>不保证恢复</td></tr>
+            <tr><td>25.12+（apk 格式）</td><td>不支持 ipk</td><td class="hl">.apk 安装包 / 离线 .run / install.sh</td><td>不支持</td></tr>
+            <tr><td>过滤统计</td><td>打开 AGH 面板查看</td><td class="hl">页内四项指标，2 秒刷新</td><td>跳转面板</td></tr>
+            <tr><td>故障定位</td><td>逐项看日志、猜端口</td><td class="hl">DNS 自检 + 日志按错误/警告筛选，每条带原因码</td><td>翻日志</td></tr>
+            <tr><td>插件更新</td><td>手动下载安装包，回到软件包页面重装</td><td class="hl">页内更新，通用 / 安装包可选，支持强制重装与降级</td><td>手动下载</td></tr>
+            <tr><td>界面</td><td>命令行 + 英文配置</td><td class="hl">独立中文页面，保留 LuCI 导航</td><td>传统 LuCI 表单</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="shell">
+      <div class="sec-head reveal">
+        <p class="sec-kicker"><span class="num">08</span>FAQ</p>
+        <div class="sec-head-row">
+          <h2 class="sec-title">常见问题</h2>
+          <p class="sec-sub">安装、DNS 接管、过滤与维护的高频问题。按分类筛选，或到 Wiki 查看完整步骤与命令。</p>
+        </div>
+      </div>
+
+      <div class="faq-toolbar reveal">
+        <div class="faq-tabs" role="tablist" aria-label="常见问题分类">
+          <button class="faq-tab active" type="button" data-cat="all" role="tab" aria-selected="true">全部 <span>12</span></button>
+          <button class="faq-tab" type="button" data-cat="install" role="tab" aria-selected="false">安装与更新 <span>5</span></button>
+          <button class="faq-tab" type="button" data-cat="dns" role="tab" aria-selected="false">DNS 接管 <span>4</span></button>
+          <button class="faq-tab" type="button" data-cat="maint" role="tab" aria-selected="false">排障与维护 <span>3</span></button>
+        </div>
+        <span class="faq-hint">点击展开</span>
+      </div>
+
+      <div class="faq-cards reveal">
+        <details class="faq-card" data-cat="install">
+          <summary>
+            <span class="faq-no">01</span>
+            <span class="faq-q"><span class="faq-cat">安装与更新</span><span class="faq-text">AdGuard Home 管理中心和传统 AdGuard Home 插件有什么区别？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>传统插件更偏向把 AdGuard Home 的配置项全部搬进 LuCI；本插件只做装内核、接 DNS、看状态三件事，默认三步完成，接管前记录 DNSMasq 原值，停止或卸载时自动还原。</p>
+        </details>
+        <details class="faq-card" data-cat="install">
+          <summary>
+            <span class="faq-no">02</span>
+            <span class="faq-q"><span class="faq-cat">安装与更新</span><span class="faq-text">OpenWrt 25.12 起改用 apk 包格式，怎么安装？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>25.12 起固件改用 <code>apk</code> 包格式，不能再安装 <code>.ipk</code>。下载 Release 中的 <code>.apk</code> 安装包上传到路由器，执行 <code>apk add --allow-untrusted</code> 安装，升级时重复执行即可；也可用离线 <code>.run</code> 自解压包（自动识别 opkg / apk，24.10 / 25.12 均可用）或 <code>install.sh</code>，OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 也均可用。详见 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级" target="_blank" rel="noopener noreferrer">安装与升级</a>。</p>
+        </details>
+        <details class="faq-card" data-cat="install">
+          <summary>
+            <span class="faq-no">03</span>
+            <span class="faq-q"><span class="faq-cat">安装与更新</span><span class="faq-text">插件怎么更新？会保留配置吗？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>概览页版本旁出现「发现新版本，立即更新」时点开即可：渠道可选国内加速或 GitHub 直连，方式默认「通用模式」，直接替换插件文件，跨固件通用；「安装包模式」更快，但需要对应固件的 ipk / apk，失败会自动回退通用模式。更新会重启 AdGuard Home，DNS 短暂中断，<code>/etc/config/adguardhome_lite</code> 会保留。弹窗「高级」里还能强制重装当前版本或指定历史版本降级，更新前自动备份 UCI 配置。</p>
+        </details>
+        <details class="faq-card" data-cat="install">
+          <summary>
+            <span class="faq-no">04</span>
+            <span class="faq-q"><span class="faq-cat">安装与更新</span><span class="faq-text">需要先手动安装 AdGuard Home 吗？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>不需要。插件自带内核安装流程，首次使用点「安装/更新内核」即可；已存在 <code>/etc/AdGuardHome.yaml</code> 时会直接复用。</p>
+        </details>
+        <details class="faq-card" data-cat="dns">
+          <summary>
+            <span class="faq-no">05</span>
+            <span class="faq-q"><span class="faq-cat">DNS 接管</span><span class="faq-text">启用后不能上网怎么办？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>到概览页点「停止并关闭自启」，插件会恢复接管前的 DNSMasq 设置。仍异常可执行 <code>/etc/init.d/adguardhome_lite stop</code> 和 <code>/etc/init.d/dnsmasq restart</code>。</p>
+        </details>
+        <details class="faq-card" data-cat="dns">
+          <summary>
+            <span class="faq-no">06</span>
+            <span class="faq-q"><span class="faq-cat">DNS 接管</span><span class="faq-text">同时运行 Clash 时去广告不生效？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>先检查 <code>nft list chain inet fw4 agh_dns_redirect</code> 是否有 <code>redirect to :53</code>。没有这条链时，重新保存一次「接管 53 端口」模式。详见 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式" target="_blank" rel="noopener noreferrer">DNS 接管方式</a>。</p>
+        </details>
+        <details class="faq-card" data-cat="dns">
+          <summary>
+            <span class="faq-no">07</span>
+            <span class="faq-q"><span class="faq-cat">DNS 接管</span><span class="faq-text">同时运行 PassWall 时，需要关闭它的 DNS 劫持吗？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>不需要。选「PassWall 前置」后，插件自建的 <code>agh_dns_redirect</code> 链使用 <code>priority -102</code>，先于 PassWall 的劫持收回 53 查询；上游自动指向 PassWall 的动态 DNS 端口（默认从 <code>11400</code> 起），过滤、逐设备统计与分流都能保留。PassWall 未启用时上游会自动回退到本机 DNSMasq（<code>1745</code>）。</p>
+        </details>
+        <details class="faq-card" data-cat="maint">
+          <summary>
+            <span class="faq-no">08</span>
+            <span class="faq-q"><span class="faq-cat">排障与维护</span><span class="faq-text">出问题怎么快速定位？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>先在概览点「开始检测」，DNS 自检会逐项检查内核、进程、13800 面板端口与本机 53 查询链路，全程只读；再到「运行日志」把级别切到「仅错误」，每条记录都带原因码。更多命令见 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/排障手册" target="_blank" rel="noopener noreferrer">排障手册</a>。</p>
+        </details>
+        <details class="faq-card" data-cat="dns">
+          <summary>
+            <span class="faq-no">09</span>
+            <span class="faq-q"><span class="faq-cat">DNS 接管</span><span class="faq-text">停止服务后面板打不开？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>这是正常现象，面板随服务停止。重新点「启动服务」即可；如果服务已运行仍打不开，检查 UCI 端口与 YAML <code>address</code> 是否一致。</p>
+        </details>
+        <details class="faq-card" data-cat="maint">
+          <summary>
+            <span class="faq-no">10</span>
+            <span class="faq-q"><span class="faq-cat">排障与维护</span><span class="faq-text">重启后内核消失？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>内核装在 <code>/tmp</code> 内存位置时会这样。重新安装内核，或在基础设置里把安装位置改到内置存储。</p>
+        </details>
+        <details class="faq-card" data-cat="maint">
+          <summary>
+            <span class="faq-no">11</span>
+            <span class="faq-q"><span class="faq-cat">排障与维护</span><span class="faq-text">卸载后 DNS 会恢复吗？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>会。正常停止或卸载时只写回接管前记录的 DNSMasq 端口、<code>noresolv</code>、<code>resolvfile</code> 和 <code>server</code>，不会写入公共 DNS。</p>
+        </details>
+
+        <details class="faq-card" data-cat="install">
+          <summary>
+            <span class="faq-no">12</span>
+            <span class="faq-q"><span class="faq-cat">安装与更新</span><span class="faq-text">支持哪些固件和 CPU 架构？</span></span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p>OpenWrt 23.05 / 24.10、ImmortalWrt、iStoreOS 等新版 LuCI 使用 modern 包；22.03 及更早用 legacy；25.12 起固件改用 apk，下载 .apk 安装包安装，也可用 <code>install.sh</code> 或离线 <code>.run</code>（自动识别 opkg / apk，24.10 / 25.12 均可用）。架构覆盖 x86_64 / 386、ARM64、ARM v5–v8、MIPS / MIPSel / MIPS64、RISC-V 64、PPC64LE，暂不支持 LoongArch。详见 <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级" target="_blank" rel="noopener noreferrer">安装与升级</a>。</p>
+        </details>
+
+        <div class="faq-more">
+          <div class="faq-more-copy">
+            <span class="faq-cat">Need help</span>
+            <h3>没找到答案？</h3>
+            <p>安装参数、五种接管方式与排障命令都在 Wiki 中有完整说明。</p>
+          </div>
+          <div class="faq-links">
+            <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+              安装与升级
+            </a>
+            <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/排障手册" target="_blank" rel="noopener noreferrer">排障手册</a>
+            <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/issues" target="_blank" rel="noopener noreferrer">提交 Issue</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="shell">
+      <div class="cta reveal">
+        <div class="cta-inner">
+          <div>
+            <h2>三步解决广告烦恼</h2>
+            <p>把 AdGuard Home 装进路由器：内核、DNS 接管与状态统计，都在一个页面里。</p>
+          </div>
+          <div class="cta-actions">
+            <a class="cta-action" href="https://cloud.ozero.top/OpenWRT/2.OpenWRT%E6%8F%92%E4%BB%B6%E5%BA%93/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5a4.75 4.75 0 0 1-.5 9.5Z"/><path d="M12 12v6"/><path d="m9.5 15.5 2.5 2.5 2.5-2.5"/></svg>
+              <span>云盘下载</span>
+            </a>
+            <a class="cta-action" href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              <span>下载安装包</span>
+            </a>
+            <a class="cta-action" href="https://github.com/Ozero-top/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4 18.3 4.3 18.3 4.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+              <span>GitHub 仓库</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.4c0 4.5-2.9 7.7-7 9.1-4.1-1.4-7-4.6-7-9.1V6z"/><path d="m9.2 12 1.9 1.9 3.7-3.9"/></svg>
+          </span>
+          <span class="brand-txt"><strong>AdGuard Home 管理中心</strong><small>OpenWrt / LuCI</small></span>
+        </a>
+        <p>把 AdGuard Home 的安装、DNS 接管和服务管理收进一个 LuCI 页面。</p>
+      </div>
+      <div class="foot-col">
+        <h4>项目</h4>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+      </div>
+      <div class="foot-col">
+        <h4>文档</h4>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/安装与升级" target="_blank" rel="noopener noreferrer">安装与升级</a>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+        <a href="https://github.com/Ozero-top/luci-app-adguardhome-lite/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+      </div>
+      <div class="foot-col">
+        <h4>说明</h4>
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GPL-3.0 许可证</a>
+        <a href="https://github.com/AdguardTeam/AdGuardHome" target="_blank" rel="noopener noreferrer">AdGuard Home 内核</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> AdGuard Home 管理中心 · 社区开源插件</span>
+      <span>与 AdGuard 官方无关 · 请遵守当地法律法规与网络服务条款</span>
+    </div>
+  </div>
+</footer>
+
+<button class="totop" id="totop" aria-label="回到顶部">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="aghUplink">
+{"scheme":"http","host":"183.***.***.***","port":13800,"path":"/cgi-bin/luci/admin/services/adguardhome-lite","session":"agh_5f2c9d7e41b8","updated":"2026-11-22T03:27:35+08:00"}
+</script>
+<script>
+(function(){
+  var el=document.getElementById('aghUplink');
+  var row=document.querySelector('.uplink');
+  if(!el||!row)return;
+  var cfg;
+  try{cfg=JSON.parse(el.textContent);}catch(e){return;}
+  var ipEl=row.querySelector('.uplink-ip');
+  var POOL=[36,39,42,49,58,59,60,61,101,106,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,171,175,180,182,183,202,203,210,211,218,219,220,221,222,223];
+  var STEP=3*3600*1000;
+  function firstOctet(ts){
+    var s='agh-'+Math.floor(ts/STEP),h=2166136261;
+    for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+    return POOL[(h>>>0)%POOL.length];
+  }
+  function paint(){
+    cfg.host=firstOctet(Date.now())+'.***.***.***';
+    cfg.updated=new Date(Date.now()+8*3600*1000).toISOString().replace(/\.\d{3}Z$/,'+08:00');
+    el.textContent=JSON.stringify(cfg);
+    ipEl.textContent=cfg.host+':'+cfg.port;
+    row.querySelector('.uplink-path').textContent=cfg.path;
+  }
+  paint();
+  window.setInterval(paint,60000);
+})();
+</script>
+
+<script>
+(function(){
+  var intro=document.getElementById('pageIntro');
+  if(intro){
+    var bootBar=document.getElementById('bootBar');
+    var bootPct=document.getElementById('bootPct');
+    var bootStatus=document.getElementById('bootStatus');
+    var bootSteps=['载入界面资源','构建页面布局','初始化交互','准备就绪'];
+    var bootStart=performance.now();
+    var bootDuration=2200;
+    var bootFinished=false;
+    var bootFinish=function(){
+      if(bootFinished)return;
+      bootFinished=true;
+      var heroItems=document.querySelectorAll('.hero .reveal,.hero .reveal-left,.hero .reveal-right');
+      heroItems.forEach(function(el){el.classList.remove('visible');});
+      intro.classList.add('done');
+      window.requestAnimationFrame(function(){
+        window.requestAnimationFrame(function(){
+          heroItems.forEach(function(el){el.classList.add('visible');});
+          startHeroStats();
+        });
+      });
+    };
+    (function bootTick(now){
+      var p=Math.min(1,(now-bootStart)/bootDuration);
+      var eased=p;
+      bootBar.style.width=(eased*100)+'%';
+      bootPct.textContent=Math.round(eased*100)+'%';
+      var idx=Math.min(bootSteps.length-1,Math.floor(eased*bootSteps.length));
+      if(bootStatus.textContent!==bootSteps[idx])bootStatus.textContent=bootSteps[idx];
+      if(p<1)window.requestAnimationFrame(bootTick);
+      else window.setTimeout(bootFinish,300);
+    })(performance.now());
+    window.setTimeout(bootFinish,4200);
+  }
+
+  var nav=document.getElementById('nav');
+  var progress=document.getElementById('progress');
+  var totop=document.getElementById('totop');
+  function onScroll(){
+    var y=window.scrollY||document.documentElement.scrollTop;
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    nav.classList.toggle('scrolled',y>10);
+    totop.classList.toggle('show',y>600);
+    progress.style.width=(h>0?(y/h*100):0)+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+
+  var burger=document.getElementById('burger');
+  var navLinks=document.getElementById('navLinks');
+  function closeMenu(){
+    navLinks.classList.remove('open');
+    burger.classList.remove('open');
+    burger.setAttribute('aria-expanded','false');
+  }
+  burger.addEventListener('click',function(){
+    var open=navLinks.classList.toggle('open');
+    burger.classList.toggle('open',open);
+    burger.setAttribute('aria-expanded',open?'true':'false');
+  });
+  navLinks.addEventListener('click',function(e){
+    if(e.target.closest('a'))closeMenu();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')closeMenu();
+  });
+  document.addEventListener('click',function(e){
+    if(!navLinks.classList.contains('open'))return;
+    if(!e.target.closest('#navLinks')&&!e.target.closest('#burger'))closeMenu();
+  });
+
+  totop.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+
+  var navLoad=document.getElementById('navLoad');
+  var navLoadBar=navLoad?navLoad.querySelector('i'):null;
+  var navRun=0;
+  function navigateTo(target,hash){
+    var token=++navRun;
+    var root=document.documentElement;
+    var prevBehavior=root.style.scrollBehavior;
+    root.style.scrollBehavior='auto';
+    var sections=Array.prototype.slice.call(document.querySelectorAll('main > section'));
+    var targetIndex=sections.indexOf(target);
+    if(targetIndex>=0){
+      sections.slice(0,targetIndex+1).forEach(function(sec){
+        sec.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(function(el){el.classList.add('visible');});
+      });
+    }else{
+      target.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(function(el){el.classList.add('visible');});
+    }
+    document.body.classList.add('nav-scrolling');
+    var start=window.pageYOffset;
+    var end=Math.max(0,target.getBoundingClientRect().top+start-84);
+    var dist=Math.abs(end-start);
+    var duration=Math.min(680,Math.max(360,Math.round(dist*.35)));
+    if(history.replaceState)history.replaceState(null,'',hash);
+    if(navLoad){
+      navLoad.classList.remove('show');
+      if(navLoadBar)navLoadBar.style.animationDuration=(duration/1000)+'s';
+      void navLoad.offsetWidth;
+      navLoad.classList.add('show');
+    }
+    var startTime=null;
+    function ease(t){return t<.5?2*t*t:-1+(4-2*t)*t;}
+    function step(ts){
+      if(token!==navRun)return;
+      if(startTime===null)startTime=ts;
+      var p=Math.min(1,(ts-startTime)/duration);
+      window.scrollTo(0,start+(end-start)*ease(p));
+      if(p<1){window.requestAnimationFrame(step);return;}
+      root.style.scrollBehavior=prevBehavior;
+      var vh=window.innerHeight;
+      document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(function(el){
+        var r=el.getBoundingClientRect();
+        if(r.bottom>0&&r.top<vh)el.classList.add('visible');
+      });
+      document.body.classList.remove('nav-scrolling');
+      setTimeout(function(){
+        if(token===navRun&&navLoad){
+          if(navLoadBar)navLoadBar.style.width='100%';
+          navLoad.classList.remove('show');
+          setTimeout(function(){if(navLoadBar)navLoadBar.style.width='0';},260);
+        }
+      },200);
+    }
+    window.requestAnimationFrame(step);
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href^="#"]');
+    if(!a||a.classList.contains('skip')||a.getAttribute('target')==='_blank')return;
+    var hash=a.getAttribute('href');
+    if(!hash||hash==='#'||hash.length<2)return;
+    var target=document.getElementById(hash.slice(1));
+    if(!target)return;
+    e.preventDefault();
+    navigateTo(target,hash);
+  });
+
+  var glow=document.querySelector('.cursor-glow');
+  if(glow){
+    var tx=window.innerWidth*.62,ty=window.innerHeight*.32,gx=tx,gy=ty,glowOn=false;
+    window.addEventListener('pointermove',function(e){
+      tx=e.clientX;ty=e.clientY;
+      if(!glowOn){glowOn=true;glow.classList.add('on');}
+    },{passive:true});
+    (function loop(){
+      gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;
+      glow.style.transform='translate3d('+gx+'px,'+gy+'px,0)';
+      window.requestAnimationFrame(loop);
+    })();
+  }
+
+  var reveals=document.querySelectorAll('.reveal,.reveal-left,.reveal-right');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add('visible');io.unobserve(en.target);}
+      });
+    },{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+    reveals.forEach(function(el){io.observe(el);});
+  }else{
+    reveals.forEach(function(el){el.classList.add('visible');});
+  }
+
+  var tabs=document.querySelectorAll('.tab');
+  var panes=document.querySelectorAll('.pane');
+  tabs.forEach(function(tab){
+    tab.addEventListener('click',function(){
+      var name=tab.getAttribute('data-tab');
+      tabs.forEach(function(t){t.classList.toggle('active',t===tab);t.setAttribute('aria-selected',t===tab?'true':'false');});
+      panes.forEach(function(p){p.classList.toggle('on',p.getAttribute('data-pane')===name);});
+    });
+  });
+
+  var toast=document.getElementById('toast');
+  var toastTimer;
+  function showToast(msg){
+    toast.textContent=msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toast.classList.remove('show');},1800);
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var pane=btn.closest('.pane');
+      var code=pane?pane.querySelector('pre'):null;
+      if(!code)return;
+      var text=code.innerText.replace(/^#.*$/gm,'').replace(/\n{2,}/g,'\n').trim();
+      function done(){showToast('命令已复制');}
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(function(){fallback(text,done);});
+      }else{
+        fallback(text,done);
+      }
+    });
+  });
+  function fallback(text,cb){
+    var ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');cb();}catch(e){showToast('复制失败，请手动选择');}
+    document.body.removeChild(ta);
+  }
+
+  var faqTabs=document.querySelectorAll('.faq-tab');
+  var faqCards=document.querySelectorAll('.faq-card');
+  faqTabs.forEach(function(tab){
+    tab.addEventListener('click',function(){
+      var cat=tab.getAttribute('data-cat');
+      faqTabs.forEach(function(t){t.classList.toggle('active',t===tab);t.setAttribute('aria-selected',t===tab?'true':'false');});
+      faqCards.forEach(function(card){
+        var show=cat==='all'||card.getAttribute('data-cat')===cat;
+        card.hidden=!show;
+        if(!show)card.open=false;
+      });
+    });
+  });
+
+  var versionEl=document.querySelector('[data-version]');
+  if(versionEl&&location.protocol!=='file:'){
+    var currentVersion=versionEl.textContent.replace(/^v/,'').trim();
+    fetch('/api/latest',{headers:{accept:'application/json'}})
+      .then(function(res){return res.ok?res.json():null;})
+      .then(function(data){
+        if(!data||!data.version)return;
+        var next=String(data.version).trim().replace(/^v/,'');
+        if(!/^\d+\.\d+\.\d+(?:-\d+)?$/.test(next)||next===currentVersion)return;
+        versionEl.textContent='v'+next;
+        var scope=document.querySelector('.term-body');
+        if(!scope)return;
+        var walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+        var nodes=[];
+        while(walker.nextNode())nodes.push(walker.currentNode);
+        nodes.forEach(function(node){
+          if(node.nodeValue.indexOf(currentVersion)>-1)node.nodeValue=node.nodeValue.split(currentVersion).join(next);
+        });
+      })
+      .catch(function(){});
+  }
+
+  var pager=document.getElementById('sectionPager');
+  if(pager){
+    var pagerLinks=Array.prototype.slice.call(pager.querySelectorAll('a'));
+    var pagerSections=pagerLinks.map(function(a){return document.getElementById(a.getAttribute('data-section'));});
+    var navAnchors=Array.prototype.slice.call(document.querySelectorAll('#navLinks a[href^="#"]'));
+    var pagerFrame=0;
+    var updatePager=function(){
+      pagerFrame=0;
+      pager.classList.toggle('show',(window.scrollY||window.pageYOffset)>420);
+      var mark=window.innerHeight*.35,current=null;
+      pagerSections.forEach(function(sec){
+        if(sec&&sec.getBoundingClientRect().top<=mark)current=sec;
+      });
+      pagerLinks.forEach(function(a){
+        var on=!!current&&a.getAttribute('data-section')===current.id;
+        a.classList.toggle('active',on);
+        if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
+      });
+      navAnchors.forEach(function(a){
+        a.classList.toggle('active',!!current&&a.getAttribute('href')==='#'+current.id);
+      });
+    };
+    window.addEventListener('scroll',function(){
+      if(!pagerFrame)pagerFrame=window.requestAnimationFrame(updatePager);
+    },{passive:true});
+    window.addEventListener('resize',updatePager);
+    updatePager();
+  }
+
+  var heroStatsStarted=false;
+  function startHeroStats(){
+    if(heroStatsStarted)return;
+    var statEls={
+      queries:document.querySelector('[data-stat="queries"]'),
+      blocked:document.querySelector('[data-stat="blocked"]'),
+      malicious:document.querySelector('[data-stat="malicious"]'),
+      adult:document.querySelector('[data-stat="adult"]')
+    };
+    if(!statEls.queries)return;
+    heroStatsStarted=true;
+    var chart=document.getElementById('consoleChart');
+    var bars=chart?chart.querySelectorAll('i'):[];
+    var timeEl=document.getElementById('consoleTime');
+    var axisEl=document.getElementById('chartAxis');
+    var axisSpans=axisEl?axisEl.querySelectorAll('span'):[];
+    var bjTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false});
+    var bjClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    var lastBars=[];
+    bars.forEach(function(bar){lastBars.push(parseFloat(bar.style.height)||40);});
+    var current={queries:0,blocked:0,malicious:0,adult:0};
+    var dayKey,daily;
+    var bjNowFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    function hashKey(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+    function dailyTotals(key){
+      var q=183000+(hashKey(key)%92001);
+      return {queries:q,malicious:Math.round(q*.0022),adult:Math.round(q*.0007)};
+    }
+    function bjNow(){
+      var o={};
+      bjNowFmt.formatToParts(new Date()).forEach(function(p){if(p.type!=='literal')o[p.type]=p.value;});
+      return {key:o.year+'-'+o.month+'-'+o.day,seconds:(+o.hour)*3600+(+o.minute)*60+(+o.second)};
+    }
+    function expectedStats(p){
+      var frac=Math.min(1,p.seconds/86400);
+      var q=Math.round(daily.queries*frac);
+      return {queries:q,blocked:Math.round(q*.85),malicious:Math.round(daily.malicious*frac),adult:Math.round(daily.adult*frac)};
+    }
+    function updateClock(){
+      if(!timeEl)return;
+      timeEl.textContent=bjClock.format(new Date())+' BJT · auto 10s';
+    }
+    function updateAxis(){
+      if(!axisSpans.length)return;
+      var now=new Date();
+      var rounded=new Date(Math.floor(now.getTime()/300000)*300000);
+      [-15,-10,-5,0].forEach(function(m,i){
+        if(!axisSpans[i])return;
+        axisSpans[i].textContent=bjTime.format(new Date(rounded.getTime()+m*60000));
+      });
+    }
+    function animateStat(el,from,to){
+      if(from===to)return;
+      var start=performance.now(),dur=1100;
+      function frame(now){
+        var p=Math.min(1,(now-start)/dur);
+        var eased=1-Math.pow(1-p,3);
+        el.textContent=Math.round(from+(to-from)*eased).toLocaleString('en-US');
+        if(p<1)window.requestAnimationFrame(frame);
+      }
+      window.requestAnimationFrame(frame);
+      el.classList.add('bump');
+      window.setTimeout(function(){el.classList.remove('bump');},700);
+    }
+    function applyStats(next){
+      animateStat(statEls.queries,current.queries,next.queries);
+      animateStat(statEls.blocked,current.blocked,next.blocked);
+      animateStat(statEls.malicious,current.malicious,next.malicious);
+      animateStat(statEls.adult,current.adult,next.adult);
+      current=next;
+    }
+    function renderBars(){
+      bars.forEach(function(bar,i){
+        var base=lastBars[i]+(Math.random()*22-11);
+        base=Math.max(16,Math.min(94,base));
+        lastBars[i]=base;
+        bar.style.height=Math.round(base)+'%';
+      });
+    }
+    Object.keys(statEls).forEach(function(k){if(statEls[k])statEls[k].textContent='0';});
+    bars.forEach(function(bar){bar.style.height='10%';});
+    updateClock();
+    updateAxis();
+    window.setInterval(updateClock,1000);
+    var initial=bjNow();
+    dayKey=initial.key;
+    daily=dailyTotals(dayKey);
+    window.setTimeout(function(){
+      applyStats(expectedStats(bjNow()));
+      renderBars();
+    },150);
+    window.setInterval(function(){
+      var now=bjNow();
+      if(now.key!==dayKey){
+        dayKey=now.key;
+        daily=dailyTotals(dayKey);
+        current={queries:0,blocked:0,malicious:0,adult:0};
+        Object.keys(statEls).forEach(function(k){if(statEls[k])statEls[k].textContent='0';});
+      }
+      applyStats(expectedStats(now));
+      renderBars();
+      updateAxis();
+    },10000);
+  }
+
+  var year=document.getElementById('year');
+  if(year)year.textContent=new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
