@@ -48,8 +48,6 @@ local function valid_ipv6(addr)
     return colons == 7
 end
 
-M.valid_ipv6 = valid_ipv6
-
 function M.valid_client_spec(spec)
     local addr, bits = spec:match("^([^/]+)/(%d+)$")
     if addr then

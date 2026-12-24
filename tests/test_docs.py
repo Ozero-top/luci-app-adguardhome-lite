@@ -54,12 +54,13 @@ class BuildDocsTest(unittest.TestCase):
 
     def test_dist_copies_match_docs(self):
         """dist 发布文档与 docs 产物必须一字不差（都由 docs/*.md 生成）。"""
+        if not bd.DIST.is_dir():
+            self.skipTest("dist 不进仓库，本地没有就跳过")
         for stem in sorted(bd.DIST_DOCS):
             src = ROOT / "docs" / (stem + ".html")
-            dst = ROOT / "dist" / (stem + ".html")
-            if not dst.exists():
-                continue  # dist 不进仓库，本地没有就跳过
+            dst = bd.DIST / (stem + ".html")
             self.assertTrue(src.exists(), "docs/%s.html 缺失，请先跑 build_docs.py" % stem)
+            self.assertTrue(dst.exists(), "dist/%s.html 缺失，请重新跑 build_docs.py" % stem)
             self.assertEqual(
                 src.read_text(encoding="utf-8").replace("\r\n", "\n"),
                 dst.read_text(encoding="utf-8").replace("\r\n", "\n"),

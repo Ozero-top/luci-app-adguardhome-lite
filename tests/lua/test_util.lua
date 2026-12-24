@@ -17,9 +17,9 @@ end
 check("ipv4 ok", util.valid_ipv4("192.168.1.1"), true)
 check("ipv4 overflow", util.valid_ipv4("192.168.1.256"), false)
 check("ipv4 short", util.valid_ipv4("1.2.3"), false)
-check("ipv6 full", util.valid_ipv6("2001:db8::1"), true)
-check("ipv6 triple colon", util.valid_ipv6("2001:::1"), false)
-check("ipv6 bad char", util.valid_ipv6("2001:db8::zz"), false)
+check("ipv6 full", util.valid_client_spec("2001:db8::1"), true)
+check("ipv6 triple colon", util.valid_client_spec("2001:::1"), false)
+check("ipv6 bad char", util.valid_client_spec("2001:db8::zz"), false)
 
 -- 客户端规格
 check("client ip", util.valid_client_spec("10.0.0.1"), true)
@@ -62,6 +62,9 @@ check("join scalar", util.join_words(nil), "")
 -- reason code 注册表
 local codes = require "model.adguardhome_lite.codes"
 check("warn level", codes.level("update_busy"), "warn")
+for _, code in ipairs({"action_busy", "backup_empty", "backup_too_large", "backup_invalid", "yaml_conflict"}) do
+    check("warn level " .. code, codes.level(code), "warn")
+end
 check("default level", codes.level("not_a_code"), "error")
 
 if failed > 0 then

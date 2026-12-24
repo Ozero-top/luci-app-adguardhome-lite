@@ -11,8 +11,8 @@
   - 输出 HTML 保持现有 docs/*.html 的结构约定（class="card"/"sec"/"table-wrap"/"meta"/"tag"
     等），样式从同类文档的 <style> 段复用，保证视觉一致。
   - 版本号自动从 VERSION 文件读取。
-  - docs/*.md 是唯一来源；发布用的 dist/ 三份文档（安装与使用说明、DNS 分流与代理组网方案、
-    安装命令）也由这里生成，不再手工维护，避免两边内容漂移。
+  - docs/*.md 是唯一来源；发布用的 dist/ 文档（安装与使用说明、DNS 分流与代理组网方案、
+    mosdns 分流与代理组网方案、安装命令）也由这里生成，不再手工维护，避免两边内容漂移。
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ DOCS = ROOT / "docs"
 DIST = ROOT / "dist"
 VERSION_FILE = ROOT / "src" / "luci-app-adguardhome-lite" / "VERSION"
 
-# 发布用的三份文档：docs/*.md 生成后同步到 dist/（dist 不进仓库，仅本地存在时处理）
-DIST_DOCS = {"安装与使用说明", "DNS分流与代理组网方案", "安装命令"}
+# 发布用的文档：docs/*.md 生成后同步到 dist/（dist 不进仓库，仅本地存在时处理）
+DIST_DOCS = {"安装与使用说明", "DNS分流与代理组网方案", "mosdns分流与代理组网方案", "安装命令"}
 
 # ---------- 轻量 md 解析 ----------
 
@@ -126,7 +126,9 @@ def parse(md: str) -> str:
                 i += 1
             if i < N:
                 i += 1
-            out.append(f'<div class="code-block"><pre><code class="language-{escape(lang)}">{escape(chr(10).join(buf))}</code></pre>'
+            # 用 &#10; 表示代码内换行，避免 build_html 的 4 空格缩进插进 <pre> 内容
+            code = escape(chr(10).join(buf)).replace("\n", "&#10;")
+            out.append(f'<div class="code-block"><pre><code class="language-{escape(lang)}">{code}</code></pre>'
                        '<button class="copy" type="button">复制</button></div>')
             continue
 

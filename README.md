@@ -13,7 +13,7 @@ OpenWrt / ImmortalWrt / iStoreOS 的 AdGuard Home LuCI 管理中心：安装、D
 - **了解**：[概览](#概览) · [功能特性](#功能特性) · [兼容性](#兼容性)
 - **使用**：[安装](#安装) · [三步上手](#三步上手) · [DNS 接管方式](#dns-接管方式) · [常见问题](#常见问题)
 - **开发**：[项目结构](#项目结构) · [构建](#构建) · [文档](#文档) · [更新日志](CHANGELOG.md) · [许可证](#许可证)
-- **组网**：[SmartDNS 组网设置说明](docs/DNS分流与代理组网方案.md)
+- **组网**：[SmartDNS 组网设置说明](docs/DNS分流与代理组网方案.md) · [mosdns 组网设置说明](docs/mosdns分流与代理组网方案.md)
 
 ---
 
@@ -98,8 +98,8 @@ opkg install /tmp/luci-app-adguardhome-lite_*.ipk
 **25.12 / apk 系统**（`.ipk` 装不上，下载 `.apk` 安装；离线或不想手动处理依赖时可直接用上面的 `.run`）：
 
 ```sh
-# 先上传 luci-app-adguardhome-lite-1.3.13-r22.apk 到 /tmp
-apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.13-r22.apk
+# 先上传 luci-app-adguardhome-lite-1.3.18-r1.apk 到 /tmp
+apk add --allow-untrusted /tmp/luci-app-adguardhome-lite-1.3.18-r1.apk
 ```
 
 > **注意**：LuCI「软件包管理器」上传安装执行的是不带 `--allow-untrusted` 的 `apk add`。未导入公钥时会报 `UNTRUSTED signature`；先按下方导入公钥后即可直接上传安装，也无需添加软件源。
@@ -170,7 +170,7 @@ curl -fsSL https://raw.githubusercontent.com/Ozero-top/luci-app-adguardhome-lite
 - **排除接口 / 客户端**：仅「接管 53」，命中的查询交给 DNSMasq（1745），不进 AdGuard Home、不计入统计。
 - **自定义域名转发**：需要这些域名也走过滤时，把 `server=/域名/IP` 改到 AdGuard Home 的 `[/域名/]IP` 上游写法。
 - **「Clash 串联」已下线**，旧配置在保存或启动时自动迁移为「接管 53 端口」。
-- **配合 SmartDNS**：AdGuard Home 只做过滤与统计，国内外分流交给 SmartDNS（6053），本插件上游填 `127.0.0.1:6053`；与 Clash / PassWall 三件套的链路、端口、Fake-IP 缓存与排障说明见 [SmartDNS 组网设置说明](docs/DNS分流与代理组网方案.md)。
+- **配合 SmartDNS / mosdns**：AdGuard Home 只做过滤与统计，国内外分流交给 SmartDNS 或 mosdns（6053），本插件上游填 `127.0.0.1:6053`；与 Clash / PassWall 三件套的链路、端口、Fake-IP 缓存与排障说明见 [SmartDNS 组网设置说明](docs/DNS分流与代理组网方案.md)、[mosdns 组网设置说明](docs/mosdns分流与代理组网方案.md)。
 
 完整链路、检查命令、启动顺序与模式对比见 [DNS 接管方式](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式)。
 
@@ -236,7 +236,7 @@ npm run format                # prettier 格式化 CSS 分片
 **升版**
 
 ```sh
-python tools/bump_version.py 1.3.13-22   # 统一改 VERSION、install.sh、README、docs/*.md、官网
+python tools/bump_version.py 1.3.18   # 统一改 VERSION、install.sh、README、docs/*.md、官网
 python tools/build_docs.py               # 重新生成 docs/*.html 与 dist 发布文档
 ```
 
@@ -259,6 +259,7 @@ make package/luci-app-adguardhome-lite/compile V=s
 | 三步上手与默认配置 | [快速上手](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/快速上手) |
 | DNS 接管、Clash / PassWall 共存 | [DNS 接管方式](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/DNS-接管方式) |
 | 搭配 SmartDNS 组网（Clash / PassWall） | [DNS 分流与代理组网方案](docs/DNS分流与代理组网方案.md) |
+| 搭配 mosdns 组网（Clash / PassWall） | [mosdns 分流与代理组网方案](docs/mosdns分流与代理组网方案.md) |
 | 功能与规则档位 | [功能说明](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/功能说明) |
 | 常见问题与排障 | [常见问题](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/常见问题) · [排障手册](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/排障手册) |
 | 完整更新日志 | [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录) |

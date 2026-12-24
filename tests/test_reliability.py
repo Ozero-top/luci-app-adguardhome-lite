@@ -23,6 +23,10 @@ CORE = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "core.lua").
 SET_PASSWORD = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "set_password.sh").read_text(encoding="utf-8")
 BACKUP = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "backup.lua").read_text(encoding="utf-8")
 YAML_EDIT = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "yaml_edit.lua").read_text(encoding="utf-8")
+BOOTSTRAP = (SRC / "root" / "usr" / "share" / "adguardhome-lite" / "bootstrap.sh").read_text(encoding="utf-8")
+ENV = (SRC / "luasrc" / "model" / "adguardhome_lite" / "env.lua").read_text(encoding="utf-8")
+PANEL_JS = "\n".join(p.read_text(encoding="utf-8") for p in (SRC / "panel").glob("*.js"))
+PANEL_CSS = "\n".join(p.read_text(encoding="utf-8") for p in (SRC / "panel" / "css").glob("*.css"))
 
 
 class ReliabilityTest(unittest.TestCase):
@@ -265,6 +269,37 @@ class ReliabilityTest(unittest.TestCase):
         # 概览提前提示配置风险；没有旧版本目标时拒绝启动安装
         self.assertIn("legacy_config_risk", DASHBOARD)
         self.assertIn("旧版本通道暂无可用目标版本", CORE)
+
+    def test_backup_import_restores_disabled_filters(self):
+        # AGH 新增订阅默认启用，导入导出备份时必须还原停用状态
+        self.assertIn("if f.enabled == false then", BACKUP)
+        self.assertIn("/control/filtering/set_url", BACKUP)
+
+    def test_bootstrap_respects_preset_source(self):
+        # 首次生成配置必须遵循 UCI 的 preset_source，而不是写死 jsDelivr
+        self.assertIn('config_get preset_source "main" preset_source "auto"', COMMON)
+        self.assertIn("resolve_preset_base", BOOTSTRAP)
+        self.assertIn('_base="$preset_base_url"', BOOTSTRAP)
+        self.assertNotIn('_base="https://cdn.jsdelivr.net/gh/Ozero-top/AdguardHome-Rrules@dist"', BOOTSTRAP)
+
+    def test_interval_days_handles_minutes(self):
+        self.assertIn('elseif unit == "m" then', ENV)
+
+    def test_dead_openclash_branches_removed(self):
+        # openclash 模式已下线：迁移/归一化与 OpenClash 检测函数保留，仅移除不可达分支
+        self.assertNotIn("openclash)", APPLY)
+        self.assertNotIn("openclash)", DNS_MODE)
+        self.assertNotIn("'openclash'", PANEL_JS)
+        self.assertIn("openclash_hijack_port", COMMON)
+        self.assertIn("openclash_hijack_drop_stale", COMMON)
+
+    def test_unused_css_classes_removed(self):
+        for cls in (
+            "agh-core-badge", "agh-pill-bad", "agh-stats-notice",
+            "agh-progress-wrap", "agh-progress-head", "agh-form-grid-tight",
+            "agh-details-body",
+        ):
+            self.assertNotIn("." + cls, PANEL_CSS)
 
 
 if __name__ == "__main__":
