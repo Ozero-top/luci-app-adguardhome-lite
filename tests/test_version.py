@@ -40,7 +40,8 @@ class VersionSourceTest(unittest.TestCase):
         script = (ROOT / "install.sh").read_text(encoding="utf-8")
         match = re.search(r'(?m)^VERSION="([^"]+)"', script)
         self.assertIsNotNone(match, "install.sh 缺少 VERSION 定义")
-        self.assertEqual(match.group(1), version_text(), "install.sh 的版本与 VERSION 不一致")
+        # install.sh 用默认版本按 Release 标签下载：VERSION=1.3.18 对应的标签是 v1.3.18-1
+        self.assertEqual(match.group(1), package_forms()[0], "install.sh 的默认版本应与 VERSION 对应的发布标签一致")
 
     def test_build_ipk_parser(self):
         import sys
@@ -130,7 +131,7 @@ class VersionSourceTest(unittest.TestCase):
     def test_install_sh_help_mentions_version(self):
         script = (ROOT / "install.sh").read_text(encoding="utf-8")
         self.assertGreaterEqual(
-            script.count(version_text()), 2, "install.sh 的默认版本提示应与 VERSION 一致"
+            script.count(package_forms()[0]), 3, "install.sh 的默认版本注释、赋值与帮助应全部与发布标签一致"
         )
 
     def test_bump_version_skips_history(self):
@@ -188,6 +189,43 @@ class VersionSourceTest(unittest.TestCase):
         self.assertIn("manifest-1.3.18.txt", new_text)
         self.assertIn("bump_version.py 1.3.18", new_text)
         self.assertIn("| 1.3.13-22 | 历史版本 |", new_text)
+
+    def test_bump_version_same_base_release_keeps_apk_name(self):
+        """同一主版本增加发行号时，apk 文件名不能二次替换成 1.3.18-2-r2。"""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        text = (
+            "- `luci-app-adguardhome-lite_1.3.18-1_all.ipk`\n"
+            "- `luci-app-adguardhome-lite-1.3.18-r1.apk`\n"
+            "- `luci-app-adguardhome-lite_1.3.18-1.run`\n"
+        )
+        new_text, _ = bump_version.replace_in_text(text, "1.3.18", "1.3.18-2")
+        self.assertIn("luci-app-adguardhome-lite_1.3.18-2_all.ipk", new_text)
+        self.assertIn("luci-app-adguardhome-lite-1.3.18-r2.apk", new_text)
+        self.assertNotIn("1.3.18-2-r2", new_text)
+        self.assertIn("luci-app-adguardhome-lite_1.3.18-2.run", new_text)
+
+    def test_bump_version_install_default_uses_package_form(self):
+        """install.sh 的默认版本按 Release 标签（包版本形式）替换。"""
+        import sys
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        import bump_version
+
+        text = (
+            "#   -v VERSION   指定版本（默认 1.3.18-1）\n"
+            'VERSION="1.3.18-1"\n'
+            "  -v VERSION   指定版本号（默认 1.3.18-1）\n"
+        )
+        new_text, count = bump_version.replace_in_text(
+            text, "1.3.18", "1.3.19", install_default=True
+        )
+        self.assertEqual(count, 3)
+        self.assertIn("默认 1.3.19-1", new_text)
+        self.assertIn('VERSION="1.3.19-1"', new_text)
 
 
 if __name__ == "__main__":

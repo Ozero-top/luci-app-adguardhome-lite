@@ -78,19 +78,26 @@ def is_history_line(line: str, version: str) -> bool:
     return False
 
 
-def replace_in_text(text: str, old: str, new: str) -> tuple[str, int]:
+def replace_in_text(text: str, old: str, new: str, install_default: bool = False) -> tuple[str, int]:
     """按行替换版本号，跳过版本记录表格与更新日志标题。返回 (新文本, 替换处数)。"""
     old_ipk, old_apk = version_forms(old)
     new_ipk, new_apk = version_forms(new)
     # 包文件名里的发行号形式：1.3.13-22_all.ipk / -legacy_all.ipk / .run
     pkg_re = re.compile(re.escape(old_ipk) + r"(?=(?:_all\.ipk|-legacy_all\.ipk|\.run)\b)")
-    # 展示版本（适用版本、VERSION 赋值、升版示例等）：不带发行号后缀
-    raw_re = re.compile(re.escape(old) + r"(?!-\d)")
+    # 展示版本（适用版本、VERSION 赋值、升版示例等）：不带发行号后缀；也不能误伤已替换的 apk / ipk 文件名
+    raw_re = re.compile(re.escape(old) + r"(?!-r?\d)")
+    # install.sh 的默认版本必须是 Release 标签（包版本形式，如 1.3.18-1）
+    install_re = re.compile(re.escape(old) + r"(?:-\d+)?(?!-r?\d|[.\d])")
     out = []
     count = 0
     for line in text.splitlines(keepends=True):
         if is_history_line(line.rstrip("\r\n"), old):
             out.append(line)
+            continue
+        if install_default:
+            new_line, n = install_re.subn(new_ipk, line)
+            count += n
+            out.append(new_line)
             continue
         new_line, n = pkg_re.subn(new_ipk, line)
         count += n
@@ -141,7 +148,9 @@ def main() -> int:
 
     for path in collect_targets():
         text = path.read_text(encoding="utf-8")
-        new_text, count = replace_in_text(text, current, target)
+        new_text, count = replace_in_text(
+            text, current, target, install_default=(path == ROOT / "install.sh")
+        )
         if count:
             changed += count
             print("  %-46s %d 处" % (path.relative_to(ROOT).as_posix(), count))
@@ -151,7 +160,7 @@ def main() -> int:
         if args.check:
             remain = sum(
                 1 for ln in text.splitlines()
-                if re.search(re.escape(current) + r"(?!-\d)", ln)
+                if re.search(re.escape(current) + r"(?:-\d+)?(?![.\d])", ln)
                 and not is_history_line(ln.strip(), current)
             )
             if remain:

@@ -77,6 +77,16 @@ class LegacyCleanupTest(unittest.TestCase):
                 self.assertNotIn('rm -f /etc/config/adguardhome_lite"', line)
 
 
+class InstallUninstallTest(unittest.TestCase):
+    """脚本卸载时需要清理全部已安装的 Lua 模块与翻译文件。"""
+
+    def test_uninstall_removes_lua_modules_and_i18n(self):
+        sh = (ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("rm -rf /usr/lib/lua/luci/model/adguardhome_lite", sh)
+        self.assertIn("rm -rf /usr/lib/lua/luci/view/adguardhome_lite", sh)
+        self.assertIn("rm -f /usr/lib/lua/luci/i18n/adguardhome_lite.zh-cn.lmo", sh)
+
+
 class DnsModeStatusTest(unittest.TestCase):
     """dns_mode.sh 的 JSON 状态输出与 Clash 相关函数命名。"""
 

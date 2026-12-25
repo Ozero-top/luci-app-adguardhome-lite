@@ -176,7 +176,7 @@ class ReliabilityTest(unittest.TestCase):
         self.assertIn("yaml_commit_tmp()", COMMON)
         self.assertIn('chmod 600 "$_ct_tmp"', COMMON)
         self.assertNotIn('> "$_file.tmp.$$" && mv -f', COMMON)
-        self.assertEqual(COMMON.count("yaml_commit_tmp \"$_file\" \"$_file.tmp.$$\""), 4)
+        self.assertEqual(COMMON.count("yaml_commit_tmp \"$_file\" \"$_file.tmp.$$\""), 5)
         self.assertIn('yaml_commit_tmp "$configpath" "$TMPFILE"', SET_PASSWORD)
 
     def test_backup_import_only_restores_whitelisted_options(self):
@@ -300,6 +300,41 @@ class ReliabilityTest(unittest.TestCase):
             "agh-details-body",
         ):
             self.assertNotIn("." + cls, PANEL_CSS)
+
+
+    def test_logs_toggle_disables_querylog_and_runtime_log(self):
+        # 日志总开关默认开启；关闭后同步关闭 querylog 与 log 两个区块
+        cfg = (SRC / "root" / "etc" / "config" / "adguardhome_lite").read_text(encoding="utf-8")
+        self.assertIn("option logs_enabled '1'", cfg)
+        self.assertIn('config_get logs_enabled "main" logs_enabled "1"', COMMON)
+        self.assertIn('if [ "${logs_enabled:-1}" = "0" ]; then', COMMON)
+        # init.d 停止钩子未调用 load_conf，log_event 需直接回读 UCI 兜底
+        self.assertIn('uci -q get "$CONF.main.logs_enabled"', COMMON)
+        self.assertIn("apply_logs_conf", APPLY)
+        self.assertIn("apply_logs_conf", BOOTSTRAP)
+        self.assertIn('yaml_set_section_scalar "$_al_file" "querylog" "enabled" "$_al_bool"', COMMON)
+        self.assertIn('yaml_set_section_scalar "$_al_file" "log" "enabled" "$_al_bool"', COMMON)
+        # 必须按区块替换，不能误伤 statistics 等其它区块的同名 enabled
+        self.assertIn("in_sec && /^[^[:space:]#]/ { in_sec = 0 }", COMMON)
+
+    def test_logs_toggle_api_and_ui_contract(self):
+        self.assertIn('logs_enabled = cfg("logs_enabled", "1") ~= "0"', SETTINGS)
+        self.assertIn('uci:set(CONF, "main", "logs_enabled", logs_enabled)', SETTINGS)
+        self.assertIn("if logs_enabled == nil then", SETTINGS)
+        self.assertIn('logs_enabled = cfg("logs_enabled", "1") ~= "0"', DASHBOARD)
+        logs_action = (SRC / "luasrc" / "model" / "adguardhome_lite" / "actions" / "logs.lua").read_text(encoding="utf-8")
+        self.assertIn('ctx.cfg("logs_enabled", "1") == "0"', logs_action)
+        self.assertIn('ctx.cfg("logs_enabled", "1") == "0"', RULES)
+        tab_settings = (SRC / "luasrc" / "view" / "adguardhome_lite" / "panel" / "tab-settings.htm").read_text(encoding="utf-8")
+        self.assertIn('id="agh-set-logs-enabled"', tab_settings)
+        self.assertIn("agh-cache-switch-row agh-span-full", tab_settings)
+        self.assertIn("agh-logs-off", PANEL_CSS)
+        self.assertIn('.agh-logs-off .agh-tab[data-tab="logs"]', PANEL_CSS)
+        panel_htm = (SRC / "luasrc" / "view" / "adguardhome_lite" / "panel.htm").read_text(encoding="utf-8")
+        self.assertIn('logsEnabled: <%= _logs_disabled and "false" or "true" %>', panel_htm)
+        self.assertIn('if (name === \'logs\' && state.logsEnabled === false) name = \'overview\';', PANEL_JS)
+        self.assertIn("applyLogsEnabled(d.logs_enabled !== false)", PANEL_JS)
+        self.assertIn("state.logsEnabled === false", PANEL_JS)
 
 
 if __name__ == "__main__":
