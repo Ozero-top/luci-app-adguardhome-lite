@@ -329,7 +329,7 @@ class ReliabilityTest(unittest.TestCase):
         self.assertIn('id="agh-set-logs-enabled"', tab_settings)
         self.assertIn("agh-cache-switch-row agh-span-full", tab_settings)
         self.assertIn("agh-logs-off", PANEL_CSS)
-        self.assertIn('.agh-logs-off .agh-tab[data-tab="logs"]', PANEL_CSS)
+        self.assertIn(".agh-logs-off .agh-tab[data-tab='logs']", PANEL_CSS)
         panel_htm = (SRC / "luasrc" / "view" / "adguardhome_lite" / "panel.htm").read_text(encoding="utf-8")
         self.assertIn('logsEnabled: <%= _logs_disabled and "false" or "true" %>', panel_htm)
         self.assertIn('if (name === \'logs\' && state.logsEnabled === false) name = \'overview\';', PANEL_JS)

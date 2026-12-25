@@ -1542,7 +1542,7 @@ border-color: var(--agh-primary);
 color: var(--agh-primary);
 font-weight: 700;
 }
-.agh-logs-off .agh-tab[data-tab="logs"],
+.agh-logs-off .agh-tab[data-tab='logs'],
 .agh-logs-off #agh-tab-logs {
 display: none !important;
 }

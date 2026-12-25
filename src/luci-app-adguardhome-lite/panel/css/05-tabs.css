@@ -1,6 +1,6 @@
 /* ========== 子页签 ========== */
 /* 日志总开关关闭：导航栏日志项和日志面板一起隐藏 */
-.agh-logs-off .agh-tab[data-tab="logs"],
+.agh-logs-off .agh-tab[data-tab='logs'],
 .agh-logs-off #agh-tab-logs {
 	display: none !important;
 }
