@@ -479,8 +479,8 @@ fun MoreScreen(client: AghClient, onLogout: () -> Unit) {
             onConfirm = {
                 val pass = newPass
                 when {
-                    pass.length < 8 -> {
-                        message = "新密码至少需要 8 个字符"
+                    pass.isEmpty() -> {
+                        message = "新密码不能为空"
                         messageIsError = true
                     }
                     pass != confirmPass -> {
@@ -597,7 +597,7 @@ private fun PasswordDialog(
         title = { Text("修改面板密码") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PasswordField("新密码（至少 8 位）", newPass, onNewPass)
+                PasswordField("新密码", newPass, onNewPass)
                 PasswordField("确认新密码", confirmPass, onConfirmPass)
             }
         },
