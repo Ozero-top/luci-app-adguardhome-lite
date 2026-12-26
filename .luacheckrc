@@ -13,7 +13,7 @@ globals = {
     "action_backup_export", "action_backup_import",
     "action_logs", "action_querylog_get", "action_retention_save",
     "action_legacy_scan", "action_legacy_clean",
-    "action_session", "action_password", "action_service",
+    "action_session", "action_password", "action_password_sync", "action_service",
     "action_stats_clear", "action_core_install", "action_core_progress",
     "action_plugin_update", "action_plugin_check", "action_plugin_progress",
 }
