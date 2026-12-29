@@ -3,6 +3,11 @@
 版本号规则：`主版本.次版本.修订号` 或 `主版本.次版本.修订号-发行号`（同版本重发用发行号，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`，不带发行号时按发行号 1 处理）。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.18-4
+
+- **apk 系统架构识别**：内核下载的架构探测改为优先读取发行版 `DISTRIB_ARCH` 与 `apk --print-arch`，`opkg` 与 `uname -m` 降为后备，并按前缀匹配带 ABI 后缀的架构名（如 `aarch64_cortex-a53`、`mipsel_24kc`）；修复纯 apk 系统（OpenWrt 25.12+）无法识别 MIPS 大小端、可能下载错误内核包的问题
+- **apk 依赖安装**：`install.sh` 的 apk 分支先执行 `apk update`，`ca-bundle` 与 `ca-certificates` 互为回退，安装后检查 `curl` 是否可用并明确告警，避免家长控制探测与内核/插件更新检查因缺依赖静默失败
+
 ## 1.3.18-3
 
 - **密码不一致识别**：AGH 返回 401/403 时不再误报「统计接口不可用」，概览明确提示面板密码与插件保存的密码不一致；服务端 20 秒内、前端 30 秒内退避，不再每 2 秒重试，避免触发 AGH 登录封禁与日志刷屏
