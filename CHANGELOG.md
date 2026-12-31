@@ -3,6 +3,14 @@
 版本号规则：`主版本.次版本.修订号` 或 `主版本.次版本.修订号-发行号`（同版本重发用发行号，例如 `1.2.3-4`；apk 包文件名把发行号写成 `r4`，不带发行号时按发行号 1 处理）。
 完整历史见 [Releases](https://github.com/Ozero-top/luci-app-adguardhome-lite/releases)；更早版本见 [版本记录](https://github.com/Ozero-top/luci-app-adguardhome-lite/wiki/版本记录)。
 
+## 1.3.18-5
+
+- **K3 等无 FPU 的 ARM 设备兼容**：`detect_agh_arch` 补充 `arm_*` 发行版架构映射，并在 `DISTRIB_ARCH` 与 `uname -m` 两条路径上检查 `/proc/cpuinfo` 的 `vfp` 特性；无 FPU（如博通 BCM4709/斐讯 K3）时自动选择 `armv5` 静态内核，不再下载运行即 `Illegal instruction` 的 armv6/armv7 包
+- **无 netstat 环境端口探测**：`port_listening` 在 `netstat` 缺失时改为解析 `/proc/net/tcp`、`tcp6`、`udp`、`udp6`，避免极简固件误判端口未监听
+- **存储空间解析**：`free_kb` 优先用 `df -Pk`，避免长设备名折行导致取错列
+- **无 `/etc/nftables.d` 环境**：`agh_nft_ensure` 自动创建该目录，不再静默跳过 DNS 重定向规则
+- **非 busybox nslookup**：探测与恢复自检改用标准 `nslookup [-port=] host server` 语法回退，兼容不支持 `-timeout/-retry` 的实现
+
 ## 1.3.18-4
 
 - **apk 系统架构识别**：内核下载的架构探测改为优先读取发行版 `DISTRIB_ARCH` 与 `apk --print-arch`，`opkg` 与 `uname -m` 降为后备，并按前缀匹配带 ABI 后缀的架构名（如 `aarch64_cortex-a53`、`mipsel_24kc`）；修复纯 apk 系统（OpenWrt 25.12+）无法识别 MIPS 大小端、可能下载错误内核包的问题
